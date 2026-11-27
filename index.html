@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Appli CIS Rieumes</title>
-  
+  <title>CIS Rieumes — Gestion Parc Engins</title>
+
   <link rel="icon" type="image/png" href="./logo.png">
   <link rel="apple-touch-icon" href="./logo.png">
   <link rel="manifest" href="./manifest.json">
@@ -12,19 +12,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#121316">
-  
-  <!-- Chargement de Firebase -->
+
+  <!-- Firebase App, Auth & Realtime Database -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
+  <!-- React & Babel -->
   <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+
   <style>
     :root {
-      /* Palette Carbone Opérationnel & Rouge Sapeurs-Pompiers */
       --primary: #d32f2f;
       --primary-dark: #9a0007;
       --primary-glow: rgba(211, 47, 47, 0.28);
@@ -40,146 +41,244 @@
       --info: #0284c7;
       --warn: #f59e0b;
       --err: #dc2626;
+      --gray: #6b7280;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { 
-      font-family: 'Inter', sans-serif; 
-      background-color: var(--bg); 
+    html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p, blockquote, pre, a, button, input, select, textarea, label, table, th, td { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
       background-image: radial-gradient(circle at 50% 0%, rgba(211, 47, 47, 0.12), transparent 60%);
-      color: var(--text); 
-      padding: 14px; 
-      margin: 0; 
-      -webkit-font-smoothing: antialiased; 
+      color: var(--text);
+      padding: 12px;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
     }
-    .app-container { max-width: 560px; margin: 0 auto; padding-bottom: 50px; }
+    .app-container { max-width: 620px; margin: 0 auto; padding-bottom: 85px; }
+    .app-container.wide-mode { max-width: 1180px; }
 
-    /* Top Bar Agent */
-    .topbar { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary); margin-bottom: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    /* Top Bar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary); margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); flex-wrap: wrap; }
     .agent-badge { display: flex; align-items: center; gap: 10px; }
-    .agent-avatar { width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #fff; letter-spacing: 0.5px; }
+    .agent-avatar { width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #fff; }
     .agent-info { line-height: 1.25; }
     .agent-name { font-weight: 700; font-size: 13px; color: #fff; }
     .agent-team { font-size: 11px; color: var(--accent-amber); font-weight: 600; }
-    .btn-logout-mini { background: var(--surface-light); color: var(--text-sec); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+    .topbar-actions { display: flex; gap: 6px; }
+    .btn-mini { background: var(--surface-light); color: var(--text-sec); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+    .btn-mini:hover { color: #fff; border-color: var(--primary); }
+    .btn-mini.danger { border-color: rgba(220, 38, 38, 0.5); color: #fca5a5; }
+    .btn-mini.danger:hover { background: var(--err); color: #fff; border-color: var(--err); }
+
+    /* Navigation Tabs */
+    .nav-tabs { display: flex; gap: 6px; margin-bottom: 16px; background: var(--surface); padding: 6px; border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; }
+    .nav-tab { flex: 1; min-width: 82px; padding: 10px 8px; border: none; border-radius: 8px; background: transparent; color: var(--text-sec); font-size: 12px; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+    .nav-tab.active { background: var(--primary); color: #fff; box-shadow: 0 3px 10px var(--primary-glow); }
+    .pill-badge { background: rgba(0,0,0,0.35); color: #fff; padding: 2px 6px; border-radius: 99px; font-size: 10px; font-weight: 800; }
 
     /* Header */
-    .header { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 20px; }
-    .logo-container { width: 68px; height: 68px; display: flex; justify-content: center; align-items: center; }
+    .header { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 16px; }
+    .logo-container { width: 58px; height: 58px; display: flex; justify-content: center; align-items: center; }
     .logo-img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
-    .header-text { text-align: left; }
-    .header-text h1 { color: #fff; font-size: 21px; margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
+    .header-text h1 { color: #fff; font-size: 20px; margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
     .header-text h1 span { color: var(--primary); }
-    .header-text p { color: var(--text-sec); margin: 3px 0 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+    .header-text p { color: var(--text-sec); margin: 3px 0 0 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
 
-    /* Cards */
-    .card { background: var(--surface); border-radius: 16px; padding: 18px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+    /* Dashboard Parc Cards */
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .kpi-num { font-size: 24px; font-weight: 800; display: block; line-height: 1.1; }
+    .kpi-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-sec); letter-spacing: 0.4px; }
+
+    .parc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .parc-card { background: var(--surface); border: 1.5px solid var(--border); border-top: 4px solid var(--ok); border-radius: 14px; padding: 14px; box-shadow: 0 6px 16px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 10px; }
+    .parc-card.st-warn { border-top-color: var(--warn); }
+    .parc-card.st-err { border-top-color: var(--err); }
+    .parc-card.st-absent { border-top-color: var(--gray); opacity: 0.88; }
+    .parc-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .parc-card-id { display: flex; align-items: center; gap: 10px; }
+    .parc-meta { font-size: 12px; color: #d1d5db; display: flex; flex-direction: column; gap: 4px; background: var(--input-bg); padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); }
+    .parc-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .parc-meta-lbl { color: var(--text-sec); font-size: 11px; }
+    .parc-anom-box { background: rgba(220, 38, 38, 0.14); border: 1px solid rgba(220, 38, 38, 0.45); color: #fca5a5; font-size: 11px; padding: 7px 10px; border-radius: 8px; font-weight: 600; }
+
+    /* Next Check Banner */
+    .next-check-banner { background: linear-gradient(135deg, rgba(22, 163, 74, 0.16), rgba(2, 132, 199, 0.12)); border: 1.5px solid rgba(22, 163, 74, 0.5); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .next-check-banner.warn { background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0.06)); border-color: rgba(245, 158, 11, 0.6); }
+    .next-check-banner.err { background: linear-gradient(135deg, rgba(220, 38, 38, 0.2), rgba(220, 38, 38, 0.08)); border-color: rgba(220, 38, 38, 0.7); }
+    .next-check-title { font-size: 13px; font-weight: 800; color: #fff; display: block; }
+    .next-check-sub { font-size: 12px; color: #d1d5db; }
+
+    /* Cards & Inputs */
+    .card { background: var(--surface); border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
     .card.card-alert-err { border-color: var(--err); box-shadow: 0 0 18px rgba(220, 38, 38, 0.25); }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .card-title { font-size: 14px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .card.card-highlight { border-color: var(--accent-amber); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--surface)); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .card-title { font-size: 13px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
     .card-title-bar { width: 4px; height: 16px; background: var(--primary); border-radius: 2px; display: inline-block; }
-    .badge-count { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: var(--surface-light); color: #fff; border: 1px solid var(--border); }
+    .badge-count { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 6px; background: var(--surface-light); color: #fff; border: 1px solid var(--border); }
     .badge-err { background: rgba(220, 38, 38, 0.2); color: #f87171; border-color: var(--err); }
 
-    label { display: block; margin-bottom: 6px; color: var(--text-sec); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-    input, select, textarea { width: 100%; padding: 12px 14px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-size: 15px; font-family: inherit; outline: none; margin-bottom: 12px; transition: border-color 0.2s; }
+    label { display: block; margin-bottom: 5px; color: var(--text-sec); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select, textarea { width: 100%; padding: 11px 13px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; color: #fff; font-size: 14px; font-family: inherit; outline: none; margin-bottom: 10px; }
     input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-    /* Masquer les flèches haut/bas sur les champs numériques */
+    input:disabled, select:disabled { opacity: 0.65; cursor: not-allowed; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    input[type=number] { -moz-appearance: textfield; }
     .textarea-required { border-color: var(--err) !important; background: rgba(220, 38, 38, 0.06); }
-    .obs-helper { font-size: 11px; color: var(--text-sec); margin-top: -6px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
-    .obs-helper.err-text { color: #f87171; font-weight: 600; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .grid-2 input, .grid-2 select { margin-bottom: 0; }
-    .form-group { margin-bottom: 14px; }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .checkbox-tile { display: flex; align-items: center; gap: 8px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; cursor: pointer; font-size: 12px; font-weight: 600; color: #e5e7eb; transition: border-color 0.15s, background 0.15s; }
+    .checkbox-tile.checked { border-color: var(--ok); background: rgba(22, 163, 74, 0.12); }
+    .checkbox-tile input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--ok); cursor: pointer; }
 
-    /* Grille Tuiles Véhicules Pompiers */
-    .vehicule-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-    .vehicule-tile { 
-      background: var(--input-bg); 
-      border: 1.5px solid var(--border); 
-      border-radius: 12px; 
-      padding: 10px 12px; 
-      cursor: pointer; 
-      transition: all 0.15s ease; 
-      display: flex; 
-      align-items: center; 
-      gap: 12px;
-      position: relative;
-      overflow: hidden;
-    }
-    .vehicule-tile::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 4px;
-      background: var(--border);
-    }
+    /* Tag chips pour Types et Contrôles personnalisés */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip-tag { display: inline-flex; align-items: center; gap: 8px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px; font-size: 12px; font-weight: 700; color: #fff; }
+    .chip-tag small { color: var(--text-sec); font-weight: 600; }
+    .chip-del { background: transparent; border: none; color: #f87171; cursor: pointer; font-weight: 800; padding: 0 2px; font-size: 13px; }
+    .chip-del:hover { color: #fff; }
+    .sub-panel { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .sub-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+
+    /* Presel Missions Cards */
+    .presel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .presel-card { background: var(--input-bg); border: 1.5px solid var(--border); border-left: 5px solid var(--info); border-radius: 12px; padding: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.15s; }
+    .presel-card.prevu { border-left-color: var(--info); }
+    .presel-card.a_faire { border-left-color: var(--warn); }
+    .presel-card.en_retard { border-left-color: var(--err); }
+    .presel-card.selected { border-color: var(--primary); background: rgba(211,47,47,0.18); box-shadow: 0 4px 14px var(--primary-glow); }
+
+    /* Pre-filled Lock Banner */
+    .prefill-banner { background: rgba(2, 132, 199, 0.16); border: 1.5px solid rgba(2, 132, 199, 0.6); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .prefill-banner strong { color: #38bdf8; font-size: 13px; display: block; }
+    .prefill-banner span { font-size: 12px; color: #e5e7eb; }
+
+    .locked-type-box { background: var(--input-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent-amber); border-radius: 10px; padding: 11px 13px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .locked-type-val { font-size: 14px; font-weight: 800; color: #fff; }
+    .btn-unlock-link { background: transparent; border: 1px dashed var(--border); color: var(--text-sec); font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 6px; cursor: pointer; }
+    .btn-unlock-link:hover { color: #fff; border-color: var(--warn); }
+
+    /* Vehicle Grid */
+    .vehicule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .vehicule-tile { background: var(--input-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; position: relative; overflow: hidden; }
+    .vehicule-tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--border); }
     .vehicule-tile.cat-secours::before { background: #ef4444; }
     .vehicule-tile.cat-incendie::before { background: #dc2626; }
     .vehicule-tile.cat-fdf::before { background: #f59e0b; }
     .vehicule-tile.cat-cmd::before { background: #3b82f6; }
     .vehicule-tile.cat-div::before { background: #9ca3af; }
-
-    .vehicule-tile .v-svg { width: 42px; height: 32px; flex-shrink: 0; color: #cbd5e1; transition: color 0.15s; }
-    .vehicule-tile .v-info { display: flex; flex-direction: column; text-align: left; }
-    .vehicule-tile .v-name { font-size: 14px; font-weight: 800; color: #fff; letter-spacing: 0.3px; }
-    .vehicule-tile .v-type { font-size: 10px; color: var(--text-sec); font-weight: 600; text-transform: uppercase; margin-top: 2px; }
-    
-    .vehicule-tile.active { 
-      border-color: var(--primary); 
-      background: linear-gradient(135deg, rgba(211, 47, 47, 0.22), rgba(211, 47, 47, 0.06)); 
-      box-shadow: 0 4px 14px var(--primary-glow); 
-    }
+    .vehicule-tile.active { border-color: var(--primary); background: linear-gradient(135deg, rgba(211, 47, 47, 0.22), rgba(211, 47, 47, 0.06)); box-shadow: 0 4px 14px var(--primary-glow); }
+    .v-svg { width: 38px; height: 28px; flex-shrink: 0; color: #cbd5e1; }
     .vehicule-tile.active .v-svg { color: #ff5252; }
+    .v-name { font-size: 13px; font-weight: 800; color: #fff; display: block; }
+    .v-type { font-size: 10px; color: var(--text-sec); font-weight: 600; text-transform: uppercase; }
 
-    /* Segmented Toggles */
-    .seg-toggle { display: flex; background: var(--input-bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); gap: 4px; }
-    .seg-btn { flex: 1; padding: 11px 8px; text-align: center; font-weight: 700; font-size: 12px; border: none; border-radius: 7px; background: transparent; color: var(--text-sec); cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.4px; }
+    /* Toggles & Pills */
+    .seg-toggle { display: flex; flex-wrap: wrap; background: var(--input-bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); gap: 4px; }
+    .seg-btn { flex: 1; min-width: 95px; padding: 10px 8px; text-align: center; font-weight: 700; font-size: 12px; border: none; border-radius: 7px; background: transparent; color: var(--text-sec); cursor: pointer; text-transform: uppercase; }
     .seg-btn.active-red { background: var(--primary); color: #fff; }
     .seg-btn.active-amber { background: var(--accent-amber); color: #000; }
     .seg-btn.active-present { background: var(--ok); color: #fff; }
     .seg-btn.active-absent { background: var(--warn); color: #000; }
 
-    /* Points de contrôle tactiles (Pills) */
-    .check-block { background: var(--input-bg); border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); }
+    .check-block { background: var(--input-bg); border-radius: 10px; padding: 11px; margin-bottom: 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); }
     .check-block.st-ok { border-left-color: var(--ok); }
     .check-block.st-info { border-left-color: var(--info); }
     .check-block.st-warn { border-left-color: var(--warn); }
     .check-block.st-err { border-left-color: var(--err); }
-    .check-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .check-title { font-size: 13px; font-weight: 700; color: #fff; }
-    
-    .pill-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
-    .pill-btn { padding: 9px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text-sec); font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.12s; }
+    .check-title { font-size: 13px; font-weight: 700; color: #fff; display: block; margin-bottom: 8px; }
+    .pill-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)); gap: 6px; }
+    .pill-btn { padding: 9px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text-sec); font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
     .pill-btn.sel-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
     .pill-btn.sel-info { background: var(--info); color: #fff; border-color: var(--info); }
     .pill-btn.sel-warn { background: var(--warn); color: #000; border-color: var(--warn); }
     .pill-btn.sel-err { background: var(--err); color: #fff; border-color: var(--err); }
     .pill-btn.sel-neutral { background: #52525b; color: #fff; border-color: #52525b; }
 
-    /* Bandeau résumé état engin */
-    .summary-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 700; font-size: 13px; }
+    /* Status Badges & Colors */
+    .st-pill { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+    .st-conforme, .st-ok, .st-fait { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; }
+    .st-prevu { background: rgba(2, 132, 199, 0.2); color: #38bdf8; border: 1px solid #0284c7; }
+    .st-en_attente, .st-a_faire, .st-surveiller, .st-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .st-non_conforme, .st-en_retard, .st-err { background: rgba(220, 38, 38, 0.22); color: #f87171; border: 1px solid #dc2626; }
+    .st-absent, .st-neutral { background: rgba(107, 114, 128, 0.25); color: #d1d5db; border: 1px solid #6b7280; }
+    .st-prise_en_compte, .st-info { background: rgba(2, 132, 199, 0.2); color: #38bdf8; border: 1px solid #0284c7; }
+
+    /* Historique Detail Grid */
+    .detail-box { background: var(--input-bg); padding: 12px; border-radius: 10px; border: 1px solid var(--border); margin: 4px 0 8px 0; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+    .detail-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .detail-label { font-size: 10px; color: var(--text-sec); text-transform: uppercase; font-weight: 700; }
+    .detail-val { font-size: 12px; font-weight: 700; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--text-sec); font-size: 11px; text-transform: uppercase; font-weight: 700; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* Buttons */
+    .btn-submit { width: 100%; padding: 16px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 6px 18px var(--primary-glow); }
+    .btn-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-action { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-light); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-action.primary { background: var(--primary); border-color: var(--primary); }
+    .btn-action.ok { background: var(--ok); border-color: var(--ok); }
+    .btn-action.info { background: var(--info); border-color: var(--info); }
+    .btn-action.warn { background: var(--warn); border-color: var(--warn); color: #000; }
+
+    .summary-bar { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; font-weight: 700; font-size: 13px; }
     .summary-ok { background: rgba(22, 163, 74, 0.15); border: 1px solid rgba(22, 163, 74, 0.45); color: #4ade80; }
     .summary-warn { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; }
     .summary-err { background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(220, 38, 38, 0.5); color: #f87171; }
 
-    .btn-submit { width: 100%; padding: 18px; font-size: 15px; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.6px; box-shadow: 0 6px 18px var(--primary-glow); }
-    .btn-submit:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .toast-success { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 9999; background: var(--ok); color: #fff; padding: 13px 20px; border-radius: 10px; font-weight: 800; font-size: 13px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
+    .error-msg { background: rgba(220, 38, 38, 0.15); border: 1px solid var(--err); color: #fca5a5; padding: 11px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; text-align: center; font-weight: 600; }
+    .footer-signature { text-align: center; margin-top: 24px; font-size: 11px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
 
-    .toast-success { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 999; background: var(--ok); color: #fff; padding: 14px 22px; border-radius: 10px; font-weight: 800; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
-    .error-msg { background: rgba(220, 38, 38, 0.15); border: 1px solid var(--err); color: #fca5a5; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; text-align: center; font-weight: 600; }
-    .footer-signature { text-align: center; margin-top: 28px; font-size: 11px; color: #6b7280; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+    .modal-box.modal-wide { max-width: 640px; }
+    .modal-steps { display: flex; gap: 6px; background: var(--input-bg); padding: 5px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px; }
+    .modal-step-btn { flex: 1; padding: 9px 8px; border: none; border-radius: 7px; background: transparent; color: var(--text-sec); font-size: 11px; font-weight: 800; cursor: pointer; text-transform: uppercase; }
+    .modal-step-btn.active { background: var(--primary); color: #fff; }
+
+    /* Print A4 Landscape Official Styles */
+    .print-only { display: none; }
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .app-container { max-width: 100% !important; padding: 0 !important; }
+      .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d32f2f; padding-bottom: 10px; margin-bottom: 14px; }
+      .print-header img { height: 64px; object-fit: contain; }
+      .print-title { text-align: center; flex: 1; padding: 0 12px; }
+      .print-title h2 { margin: 0; font-size: 16px; text-transform: uppercase; color: #111; }
+      .print-title p { margin: 3px 0 0 0; font-size: 11px; color: #444; }
+      .print-section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #111; margin: 10px 0 6px 0; border-left: 4px solid #d32f2f; padding-left: 7px; }
+      .print-table { width: 100%; border-collapse: collapse; font-size: 9px; margin-bottom: 14px; }
+      .print-table th, .print-table td { border: 1px solid #bbb; padding: 4px 5px; color: #000; vertical-align: top; }
+      .print-table th { background: #f3f4f6 !important; font-weight: 800; -webkit-print-color-adjust: exact; }
+      .print-err { color: #b91c1c; font-weight: 800; }
+      .print-warn { color: #b45309; font-weight: 700; }
+      .print-footer { margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 10px; color: #222; border-top: 1.5px solid #d32f2f; padding-top: 10px; }
+      .print-sign-box { text-align: right; border: 1px solid #ccc; border-radius: 6px; padding: 8px 14px; background: #f9fafb !important; -webkit-print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
+
   <script type="text/babel">
-    // 1. CLÉS FIREBASE (Compte cis.rieumes.vehicules)
     const firebaseConfig = {
       apiKey: "AIzaSyCNjf7clGvsb0zs-X0auokWF4ZSfMzmtbM",
       authDomain: "cis-rieumes-vehicules.firebaseapp.com",
+      databaseURL: "https://cis-rieumes-vehicules-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "cis-rieumes-vehicules",
       storageBucket: "cis-rieumes-vehicules.firebasestorage.app",
       messagingSenderId: "917884741454",
@@ -188,133 +287,237 @@
 
     if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
     const auth = firebase.auth();
+    const db = firebase.database();
 
-    // 2. URL GOOGLE SCRIPT (Compte cis.rieumes.vehicules)
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvKa7NU6K-ujK22LyxBTqs3ePdSFG3zMfStlQYsmlywhYgadKr2nRob140Rj_w7_o-0A/exec";
+    const secondaryApp = firebase.apps.find(a => a.name === "SecondaryAuth") || firebase.initializeApp(firebaseConfig, "SecondaryAuth");
+    const secondaryAuth = secondaryApp.auth();
 
-    const AGENT_PROFILES = {
-      "laurent.basque@sdis31.fr": { nom: "Adj Basque Laurent", equipe: "Équipe 3" },
-      "mikael.lausse@sdis31.fr": { nom: "Cpl Lausse Mikaël", equipe: "Équipe 1" },
-      "bruno.gonzales@sdis31.fr": { nom: "Sap Gonzales Bruno", equipe: "Équipe 2" },
-      "frederic.foltran@sdis31.fr": { nom: "Sap Foltran Fréderic", equipe: "Équipe 3" },
-      "davy.lalinec@sdis31.fr": { nom: "Adj Lalinec Davy", equipe: "Équipe 4" }
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxd7MK57E5uDMbSLK2kgXARKMfMhzazp-vPyU9lACKEN_m2bPLYqC8wfrv-TJK7bJKt/exec";
+    const ADMIN_EMAIL = "laurent.basque@sdis31.fr";
+
+    const DEFAULT_AGENTS = [
+      { id: "ag1", email: "laurent.basque@sdis31.fr", nom: "Adj Basque Laurent", equipe: "Responsable", role: "admin" },
+      { id: "ag2", email: "mikael.lausse@sdis31.fr", nom: "Cpl Lausse Mikaël", equipe: "Équipe 1", role: "agent" },
+      { id: "ag3", email: "bruno.gonzales@sdis31.fr", nom: "Sap Gonzales Bruno", equipe: "Équipe 2", role: "agent" },
+      { id: "ag4", email: "frederic.foltran@sdis31.fr", nom: "Sap Foltran Fréderic", equipe: "Équipe 3", role: "agent" },
+      { id: "ag5", email: "davy.lalinec@sdis31.fr", nom: "Adj Lalinec Davy", equipe: "Équipe 4", role: "agent" }
+    ];
+
+    const CHAMPS_CONTROLE_BASE = [
+      { key: "huileMoteur", label: "Huile moteur", frequence: "Tous" },
+      { key: "liquideRefroidissement", label: "Liquide refroidissement", frequence: "Tous" },
+      { key: "eclairage", label: "Éclairage", frequence: "Tous" },
+      { key: "avertisseurs", label: "Avertisseurs", frequence: "Tous" },
+      { key: "adBlue", label: "AdBlue (appoint si < 1/2)", frequence: "Tous" },
+      { key: "carburantGroupe", label: "Carburant groupe", frequence: "Tous" },
+      { key: "laveGlace", label: "Lave-glace", frequence: "Mensuel" },
+      { key: "directionAssistee", label: "Direction assistée", frequence: "Mensuel" },
+      { key: "essuieGlaces", label: "Essuie-glaces", frequence: "Mensuel" },
+      { key: "pressionPneus", label: "Pression pneus", frequence: "Mensuel" },
+      { key: "purgeAir", label: "Purge air", frequence: "Mensuel" },
+      { key: "huileGroupe", label: "Huile groupe", frequence: "Mensuel" }
+    ];
+
+    function buildDefaultControlesVehicule(v) {
+      const keys = ["huileMoteur", "liquideRefroidissement", "eclairage", "avertisseurs"];
+      if (v.hasAdBlue) keys.push("adBlue");
+      if (v.hasGroupe) keys.push("carburantGroupe");
+      keys.push("laveGlace", "directionAssistee", "essuieGlaces", "pressionPneus");
+      if (v.hasPurgeAir) keys.push("purgeAir");
+      if (v.hasGroupe) keys.push("huileGroupe");
+      return keys;
+    }
+
+    const DEFAULT_FLOTTE = [
+      { id: "VSAV 50", svg: "VSAV", desc: "Secours à Personnes", cat: "cat-secours", immat: "", rfgi: "", ctPeriode: "12m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "4.5 bar", pressionAR: "5.0 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: true, hasPurgeAir: false, hasGroupe: false, actif: true },
+      { id: "VSAV 66", svg: "VSAV", desc: "Secours à Personnes", cat: "cat-secours", immat: "", rfgi: "", ctPeriode: "12m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "4.5 bar", pressionAR: "5.0 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: true, hasPurgeAir: false, hasGroupe: false, actif: true },
+      { id: "FPTSR 11", svg: "FPTSR", desc: "Incendie & Sec. Routier", cat: "cat-incendie", immat: "", rfgi: "", ctPeriode: "12m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "8.0 bar", pressionAR: "8.5 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: true, hasPurgeAir: true, hasGroupe: true, actif: true },
+      { id: "CCFM 41", svg: "CCFM", desc: "Feux de Forêts 4x4", cat: "cat-fdf", immat: "", rfgi: "", ctPeriode: "12m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "7.5 bar", pressionAR: "8.0 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: true, hasPurgeAir: true, hasGroupe: true, actif: true },
+      { id: "VLTC 22", svg: "VLTC", desc: "Véhicule Liaison / CDG", cat: "cat-cmd", immat: "", rfgi: "", ctPeriode: "24m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "2.4 bar", pressionAR: "2.4 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: false, hasPurgeAir: false, hasGroupe: false, actif: true },
+      { id: "VF 75", svg: "VF", desc: "Fourgonnette Logistique", cat: "cat-div", immat: "", rfgi: "", ctPeriode: "24m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "2.6 bar", pressionAR: "2.8 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: false, hasPurgeAir: false, hasGroupe: false, actif: true },
+      { id: "VID 20", svg: "VID", desc: "Interventions Diverses", cat: "cat-div", immat: "", rfgi: "", ctPeriode: "12m", ctPollutionAnnuel: false, dernierTypeCT: "complet", dernierCT: "", prochainCT: "", pressionAV: "3.5 bar", pressionAR: "4.0 bar", kmArrivee: "", dateArrivee: "", hasAdBlue: false, hasPurgeAir: false, hasGroupe: true, actif: true }
+    ].map(v => ({ ...v, controlesActifs: buildDefaultControlesVehicule(v) }));
+
+    const DEFAULT_PARAMS = {
+      emailAtelier: "atelier.departemental@sdis31.fr",
+      signatureSdis: "Adjudant Laurent BASQUE\nResponsable véhicules — CIS Rieumes\nSDIS 31 — Haute-Garonne",
+      logoSdis: "./SDIS31.png",
+      typesControle: ["Hebdomadaire", "Mensuel"],
+      controlesPerso: []
     };
 
-    // Fonction qui détecte si l'observation est juste un "RAS" déguisé
+    const OPTIONS_STANDARD = [
+      { value: "Conforme", label: "✅ Conforme", tone: "ok" },
+      { value: "Appoint fait", label: "💧 Appoint fait", tone: "info" },
+      { value: "À surveiller", label: "⚠️ À surveiller", tone: "warn" },
+      { value: "Non Conforme", label: "❌ Non Conforme", tone: "err" }
+    ];
+
+    function normaliserValeurControle(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      const low = s.toLowerCase();
+      if (low === "conforme" || low === "ok" || low === "bon état" || low === "plein" || low === "plein (> 1/2)" || low === "effectuée (purge ok)") {
+        return "Conforme";
+      }
+      if (low.includes("complét") || low.includes("complet") || low.includes("appoint") || low.includes("100%") || low.includes("pression faite")) {
+        return "Appoint fait";
+      }
+      if (low.includes("surveiller") || low.includes("remplacer")) {
+        return "À surveiller";
+      }
+      if (low.includes("non conforme") || low.includes("non effectu") || low.includes("défaut")) {
+        return "Non Conforme";
+      }
+      if (low.includes("non concern") || low === "n/c") {
+        return "Non Concerné";
+      }
+      return s;
+    }
+
+    function calculerProchainCT(dernierCTIso, periodeCode, pollutionAnnuel = false) {
+      if (!dernierCTIso) return "";
+      const p = String(dernierCTIso).split("-").map(Number);
+      if (p.length !== 3) return "";
+      const moisAjout = (pollutionAnnuel && periodeCode === "24m")
+        ? 12
+        : (periodeCode === "24m" ? 24 : periodeCode === "12m" ? 12 : 0);
+      if (!moisAjout) return "";
+      const d = new Date(p[0], p[1] - 1 + moisAjout, p[2]);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getCycleCTInfo(vehicule) {
+      const dernierCT = vehicule.dernierCT || "";
+      const pollutionAnnuel = !!vehicule.ctPollutionAnnuel;
+      const periodeCode = vehicule.ctPeriode || "12m";
+      const dernierType = vehicule.dernierTypeCT || "complet";
+
+      let natureProchain = "Contrôle technique";
+      if (pollutionAnnuel && periodeCode === "24m") {
+        natureProchain = (dernierType === "pollution") ? "CT complet" : "Contrôle pollution";
+      }
+
+      let dateProchain = vehicule.prochainCT || "";
+      if (!dateProchain && dernierCT) {
+        dateProchain = calculerProchainCT(dernierCT, periodeCode, pollutionAnnuel);
+      }
+
+      return { dateProchain, natureProchain };
+    }
+
+    function labelPeriodeCT(periodeCode) {
+      if (periodeCode === "12m") return "Annuel (12 mois)";
+      if (periodeCode === "24m") return "Tous les 2 ans (24 mois)";
+      return "Périodicité spécifique";
+    }
+
+    function vehiculeKey(id) {
+      return String(id || "").trim().replace(/\s+/g, "_");
+    }
+
+    function getEtatTemporelPlanning(dateIso) {
+      if (!dateIso) return { code: "prevu", label: "Prévu à la prochaine garde", pillClass: "st-prevu" };
+      const p = String(dateIso).split("-").map(Number);
+      if (p.length !== 3) return { code: "prevu", label: "Prévu à la prochaine garde", pillClass: "st-prevu" };
+
+      const d = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+      const dow = d.getDay();
+      let diffToFri = 0;
+      let diffToMon = 1;
+      if (dow === 5) { diffToFri = 0; diffToMon = 3; }
+      else if (dow === 6) { diffToFri = 1; diffToMon = 2; }
+      else if (dow === 0) { diffToFri = 2; diffToMon = 1; }
+
+      const vendredi7h = new Date(p[0], p[1] - 1, p[2] - diffToFri, 7, 0, 0);
+      const lundi0h = new Date(p[0], p[1] - 1, p[2] + diffToMon, 0, 0, 0);
+      const now = new Date();
+
+      if (now < vendredi7h) return { code: "prevu", label: "Prévu à la prochaine garde", pillClass: "st-prevu" };
+      if (now < lundi0h) return { code: "a_faire", label: "À faire", pillClass: "st-a_faire" };
+      return { code: "en_retard", label: "En retard", pillClass: "st-en_retard" };
+    }
+
+    function getToneForValue(val) {
+      if (!val) return "neutral";
+      const norm = normaliserValeurControle(val).toLowerCase();
+      if (norm.includes("non conforme") || norm.includes("défaut")) return "err";
+      if (norm.includes("surveiller")) return "warn";
+      if (norm.includes("appoint")) return "info";
+      if (norm.includes("conforme")) return "ok";
+      return "neutral";
+    }
+
     function estObservationRAS(texte) {
       if (!texte) return true;
-      const propre = String(texte)
-        .toLowerCase()
-        .replace(/[^a-z0-9àâäéèêëîïôöùûüç]/g, "")
-        .trim();
+      const propre = String(texte).toLowerCase().replace(/[^a-z0-9àâäéèêëîïôöùûüç]/g, "").trim();
       const motsRAS = ["", "ras", "rienasignal", "rienasignaler", "ok", "neant", "néant", "aucune", "aucun", "toutestok", "conforme", "rasok", "rien"];
       return motsRAS.includes(propre);
     }
 
-    // Silhouettes SVG sur-mesure Sapeurs-Pompiers
+    function analyserResultat(f, allControles = CHAMPS_CONTROLE_BASE) {
+      if (f.estAbsent) return "absent";
+      const vals = allControles.map(c => c.key.startsWith("perso_") ? (f.controlesCustom && f.controlesCustom[c.key]) : f[c.key]);
+      if (vals.some(v => getToneForValue(v) === "err")) return "non_conforme";
+      if (vals.some(v => getToneForValue(v) === "warn")) return "surveiller";
+      return "conforme";
+    }
+
+    function formatDateFr(iso) {
+      if (!iso) return "";
+      const p = String(iso).split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function getPastilleCT(vehicule) {
+      const info = getCycleCTInfo(vehicule);
+      if (!info.dateProchain) return null;
+      const target = new Date(info.dateProchain + "T00:00:00");
+      if (isNaN(target.getTime())) return null;
+      const diffDays = Math.ceil((target.getTime() - Date.now()) / 86400000);
+      const prefix = info.natureProchain === "Contrôle pollution" ? "Pollution" : "CT complet";
+      if (diffDays < 0) return { label: `${prefix} dépassé (${formatDateFr(info.dateProchain)})`, cls: "st-err", isUrgent: true };
+      if (diffDays <= 30) return { label: `${prefix} ≤ 1 mois (${formatDateFr(info.dateProchain)})`, cls: "st-warn", isUrgent: true };
+      return { label: `${prefix} OK (${formatDateFr(info.dateProchain)})`, cls: "st-ok", isUrgent: false };
+    }
+
+    function agentCorrespond(nomAgentPlanning, nomComplet) {
+      if (!nomAgentPlanning || !nomComplet) return false;
+      const a = nomAgentPlanning.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const b = nomComplet.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (b.includes(a) || a.includes(b)) return true;
+      const motsB = b.split(/\s+/).filter(m => m.length > 2 && !["adj", "cpl", "sap", "sgt", "sch", "ltn"].includes(m));
+      return motsB.some(m => a.includes(m));
+    }
+
+    function trouverEquipeAgent(nomAgentPlanning, agentsList) {
+      const found = agentsList.find(a => a.equipe && !["Responsable", "Chef de centre"].includes(a.equipe) && agentCorrespond(nomAgentPlanning, a.nom));
+      return found ? found.equipe : "";
+    }
+
     function VehiculeIcon({ type }) {
       switch(type) {
-        case 'VSAV':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="6" y="6" width="8" height="4" rx="1" fill="#3b82f6" stroke="none"/>
-              <path d="M4 10H42V32H4V10Z" />
-              <path d="M42 16H52L59 24V32H42V16Z" />
-              <path d="M18 17V25M14 21H22" strokeWidth="3" stroke="#ef4444"/>
-              <circle cx="15" cy="34" r="5" fill="#121316"/>
-              <circle cx="49" cy="34" r="5" fill="#121316"/>
-            </svg>
-          );
-        case 'FPTSR':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 6H40M10 3V9M22 3V9M34 3V9" strokeWidth="2" stroke="#f59e0b"/>
-              <rect x="47" y="7" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/>
-              <path d="M4 11H43V32H4V11Z" />
-              <path d="M14 16H26V27H14V16ZM30 16H39V27H30V16Z" strokeWidth="1.8"/>
-              <path d="M43 11H55L60 21V32H43V11Z" />
-              <circle cx="15" cy="34" r="5" fill="#121316"/>
-              <circle cx="50" cy="34" r="5" fill="#121316"/>
-            </svg>
-          );
-        case 'CCFM':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="43" y="6" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/>
-              <path d="M5 13L10 9H36V28H5V13Z" />
-              <path d="M36 11H48L53 19L59 21V28H36V11Z" />
-              <path d="M5 30H59" strokeWidth="2"/>
-              <circle cx="16" cy="34" r="6.5" fill="#121316"/>
-              <circle cx="48" cy="34" r="6.5" fill="#121316"/>
-            </svg>
-          );
-        case 'VLTC':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="27" y="8" width="10" height="4" rx="1" fill="#3b82f6" stroke="none"/>
-              <path d="M6 22L12 12H40L48 20L58 22V32H6V22Z" />
-              <path d="M16 15L13 21H44L38 15H16Z" strokeWidth="1.8"/>
-              <circle cx="17" cy="34" r="5.5" fill="#121316"/>
-              <circle cx="48" cy="34" r="5.5" fill="#121316"/>
-            </svg>
-          );
-        case 'VF':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="40" y="9" width="6" height="4" rx="1" fill="#f59e0b" stroke="none"/>
-              <path d="M6 14H42L51 19L58 24V32H6V14Z" />
-              <path d="M41 14V24H52" strokeWidth="1.8"/>
-              <circle cx="16" cy="34" r="5" fill="#121316"/>
-              <circle cx="48" cy="34" r="5" fill="#121316"/>
-            </svg>
-          );
-        case 'VID':
-          return (
-            <svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 9H36M12 9V13M32 9V13" strokeWidth="2" stroke="#f59e0b"/>
-              <rect x="41" y="9" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/>
-              <path d="M6 13H43L52 20L58 24V32H6V13Z" />
-              <path d="M15 22H32" stroke="#ef4444" strokeWidth="3"/>
-              <circle cx="16" cy="34" r="5" fill="#121316"/>
-              <circle cx="48" cy="34" r="5" fill="#121316"/>
-            </svg>
-          );
-        default: return null;
+        case 'VSAV': return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="6" y="6" width="8" height="4" rx="1" fill="#3b82f6" stroke="none"/><path d="M4 10H42V32H4V10Z"/><path d="M42 16H52L59 24V32H42V16Z"/><path d="M18 17V25M14 21H22" strokeWidth="3" stroke="#ef4444"/><circle cx="15" cy="34" r="5" fill="#121316"/><circle cx="49" cy="34" r="5" fill="#121316"/></svg>);
+        case 'FPTSR': return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 6H40M10 3V9M22 3V9M34 3V9" strokeWidth="2" stroke="#f59e0b"/><rect x="47" y="7" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/><path d="M4 11H43V32H4V11Z"/><path d="M43 11H55L60 21V32H43V11Z"/><circle cx="15" cy="34" r="5" fill="#121316"/><circle cx="50" cy="34" r="5" fill="#121316"/></svg>);
+        case 'CCFM': return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="43" y="6" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/><path d="M5 13L10 9H36V28H5V13Z"/><path d="M36 11H48L53 19L59 21V28H36V11Z"/><circle cx="16" cy="34" r="6" fill="#121316"/><circle cx="48" cy="34" r="6" fill="#121316"/></svg>);
+        case 'VLTC': return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="27" y="8" width="10" height="4" rx="1" fill="#3b82f6" stroke="none"/><path d="M6 22L12 12H40L48 20L58 22V32H6V22Z"/><circle cx="17" cy="34" r="5" fill="#121316"/><circle cx="48" cy="34" r="5" fill="#121316"/></svg>);
+        case 'VF': return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="40" y="9" width="6" height="4" rx="1" fill="#f59e0b" stroke="none"/><path d="M6 14H42L51 19L58 24V32H6V14Z"/><circle cx="16" cy="34" r="5" fill="#121316"/><circle cx="48" cy="34" r="5" fill="#121316"/></svg>);
+        default: return (<svg className="v-svg" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="41" y="9" width="6" height="4" rx="1" fill="#3b82f6" stroke="none"/><path d="M6 13H43L52 20L58 24V32H6V13Z"/><circle cx="16" cy="34" r="5" fill="#121316"/><circle cx="48" cy="34" r="5" fill="#121316"/></svg>);
       }
     }
 
-    const FLOTTE_ENGINS = [
-      { id: "VSAV 50", svg: "VSAV", desc: "Secours à Personnes", cat: "cat-secours" },
-      { id: "VSAV 66", svg: "VSAV", desc: "Secours à Personnes", cat: "cat-secours" },
-      { id: "FPTSR 11", svg: "FPTSR", desc: "Incendie & Sec. Routier", cat: "cat-incendie" },
-      { id: "CCFM 41", svg: "CCFM", desc: "Feux de Forêts 4x4", cat: "cat-fdf" },
-      { id: "VLTC 22", svg: "VLTC", desc: "Véhicule Liaison / CDG", cat: "cat-cmd" },
-      { id: "VF 75", svg: "VF", desc: "Fourgonnette Logistique", cat: "cat-div" },
-      { id: "VID 20", svg: "VID", desc: "Interventions Diverses", cat: "cat-div" }
-    ];
-
-    const OPTIONS_STANDARD = [
-      { value: "Conforme", label: "✅ Conforme", tone: "ok" },
-      { value: "Complété", label: "💧 Complété", tone: "info" },
-      { value: "À surveiller", label: "⚠️ Surveiller", tone: "warn" },
-      { value: "Non Conforme", label: "❌ Défaut", tone: "err" }
-    ];
-
     function CheckItemPills({ title, value, options, onChange }) {
-      const activeOpt = options.find(o => o.value === value) || options[0];
+      const normVal = normaliserValeurControle(value);
+      const activeOpt = options.find(o => o.value === normVal || o.value === value) || options[0];
       return (
         <div className={`check-block st-${activeOpt.tone}`}>
-          <div className="check-header">
-            <span className="check-title">{title}</span>
-          </div>
+          <span className="check-title">{title}</span>
           <div className="pill-row">
             {options.map(opt => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`pill-btn ${value === opt.value ? 'sel-' + opt.tone : ''}`}
-                onClick={() => onChange(opt.value)}
-              >
+              <button key={opt.value} type="button" className={`pill-btn ${(normVal === opt.value || value === opt.value) ? 'sel-' + opt.tone : ''}`} onClick={() => onChange(opt.value)}>
                 {opt.label}
               </button>
             ))}
@@ -323,6 +526,29 @@
       );
     }
 
+    const emptyVehEditor = {
+      id: '',
+      originalId: null,
+      svg: 'VSAV',
+      desc: '',
+      cat: 'cat-secours',
+      immat: '',
+      rfgi: '',
+      ctPeriode: '12m',
+      ctPollutionAnnuel: false,
+      dernierTypeCT: 'complet',
+      dernierCT: '',
+      prochainCT: '',
+      pressionAV: '',
+      pressionAR: '',
+      kmArrivee: '',
+      dateArrivee: new Date().toISOString().split('T')[0],
+      hasAdBlue: false,
+      hasPurgeAir: false,
+      hasGroupe: false,
+      controlesActifs: ["huileMoteur", "liquideRefroidissement", "eclairage", "avertisseurs", "laveGlace", "directionAssistee", "essuieGlaces", "pressionPneus"]
+    };
+
     function App() {
       const [user, setUser] = React.useState(null);
       const [authLoading, setAuthLoading] = React.useState(true);
@@ -330,123 +556,762 @@
       const [loginPassword, setLoginPassword] = React.useState('');
       const [loginError, setLoginError] = React.useState('');
 
-      const [loading, setLoading] = React.useState(false);
-      const [success, setSuccess] = React.useState(false);
-      const [form, setForm] = React.useState({
-        date: new Date().toISOString().split('T')[0], nom: '', equipe: 'Équipe 1', vehicule: '', typeControle: 'Hebdomadaire',
-        estAbsent: false, motifAbsence: '', kilometrage: '', heuresMoteur: '', observations: '',
-        huileMoteur: 'Conforme', liquideRefroidissement: 'Conforme', eclairage: 'Conforme', avertisseurs: 'Conforme',
-        adBlue: 'Plein (> 1/2)', carburantGroupe: 'Plein', laveGlace: 'Conforme', directionAssistee: 'Conforme', essuieGlaces: 'Bon état', pressionPneus: 'Conforme',
-        purgeAir: 'Effectuée (Purge OK)', huileGroupe: 'Conforme'
-      });
+      const [activeTab, setActiveTab] = React.useState('verif');
+      const [tabInitDone, setTabInitDone] = React.useState(false);
+      const [toast, setToast] = React.useState('');
+      const [showPwdModal, setShowPwdModal] = React.useState(false);
+      const [newPwd, setNewPwd] = React.useState('');
 
-      const hasAdBlue = ['VSAV 50', 'VSAV 66', 'CCFM 41', 'FPTSR 11'].includes(form.vehicule);
-      const hasPurgeAir = ['CCFM 41', 'FPTSR 11'].includes(form.vehicule);
-      const hasGroupe = ['VID 20', 'CCFM 41', 'FPTSR 11'].includes(form.vehicule);
+      // Firebase Data
+      const [flotte, setFlotte] = React.useState(DEFAULT_FLOTTE);
+      const [agents, setAgents] = React.useState(DEFAULT_AGENTS);
+      const [params, setParams] = React.useState(DEFAULT_PARAMS);
+      const [verifications, setVerifications] = React.useState([]);
+      const [planning, setPlanning] = React.useState([]);
+      const [anomalies, setAnomalies] = React.useState([]);
+
+      // UI States
+      const [expandedHistIds, setExpandedHistIds] = React.useState({});
+      const [showArchivePlan, setShowArchivePlan] = React.useState(false);
+      const [showFuturePlan, setShowFuturePlan] = React.useState(false);
+      const [showArchivedFlotte, setShowArchivedFlotte] = React.useState(false);
+      const [selectedMissionId, setSelectedMissionId] = React.useState(null);
+      const [typeLocked, setTypeLocked] = React.useState(false);
+      const [showManualGrid, setShowManualGrid] = React.useState(false);
+      const [adminEquipeInitDone, setAdminEquipeInitDone] = React.useState(false);
+      const [creatingAccount, setCreatingAccount] = React.useState(false);
+      const restoreFileInputRef = React.useRef(null);
+
+      // Modales
+      const [vehModalOpen, setVehModalOpen] = React.useState(false);
+      const [vehModalStep, setVehModalStep] = React.useState('infos');
+      const [planModalOpen, setPlanModalOpen] = React.useState(false);
+      const [typeModalOpen, setTypeModalOpen] = React.useState(false);
+      const [ctrlModalOpen, setCtrlModalOpen] = React.useState(false);
+
+      // Form State
+      const emptyForm = {
+        id: null, date: new Date().toISOString().split('T')[0], nom: '', equipe: 'Équipe 1', vehicule: '',
+        typeControle: 'Hebdomadaire', estAbsent: false, motifAbsence: '', kilometrage: '', heuresMoteur: '', observations: '',
+        huileMoteur: 'Conforme', liquideRefroidissement: 'Conforme', eclairage: 'Conforme', avertisseurs: 'Conforme',
+        adBlue: 'Conforme', carburantGroupe: 'Conforme', laveGlace: 'Conforme', directionAssistee: 'Conforme',
+        essuieGlaces: 'Conforme', pressionPneus: 'Conforme', purgeAir: 'Conforme', huileGroupe: 'Conforme',
+        controlesCustom: {}
+      };
+      const [form, setForm] = React.useState(emptyForm);
+      const [saving, setSaving] = React.useState(false);
+
+      // Filters
+      const [planFilterAgent, setPlanFilterAgent] = React.useState('');
+      const [planFilterEquipe, setPlanFilterEquipe] = React.useState('');
+      const [histVehicule, setHistVehicule] = React.useState('');
+      const [histDebut, setHistDebut] = React.useState('2026-01-01');
+      const [histFin, setHistFin] = React.useState(new Date().toISOString().split('T')[0]);
+
+      // Admin Forms
+      const [newPlan, setNewPlan] = React.useState({ date: new Date().toISOString().split('T')[0], vehicule: '', agent: '', typeControle: 'Hebdomadaire' });
+      const [vehEditor, setVehEditor] = React.useState(emptyVehEditor);
+      const [replacePlanModal, setReplacePlanModal] = React.useState({ open: false, oldVehiculeId: '', newVehiculeId: '', fromDate: new Date().toISOString().split('T')[0], onlyUnfinished: true });
+      const [newAg, setNewAg] = React.useState({ nom: '', email: '', password: '', equipe: 'Équipe 1', role: 'agent' });
+      const [newTypeCtrl, setNewTypeCtrl] = React.useState('');
+      const [newPersoCtrl, setNewPersoCtrl] = React.useState({ label: '', frequence: 'Tous' });
+
+      const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 4000); };
+
+      const catalogueControles = React.useMemo(() => {
+        const perso = Array.isArray(params.controlesPerso) ? params.controlesPerso : [];
+        return [...CHAMPS_CONTROLE_BASE, ...perso];
+      }, [params.controlesPerso]);
+
+      const currentProfile = React.useMemo(() => {
+        if (!user || !user.email) return null;
+        const isOwner = user.email.toLowerCase() === ADMIN_EMAIL;
+        const found = agents.find(a => a.email.toLowerCase() === user.email.toLowerCase());
+        if (found) return isOwner ? { ...found, equipe: "Responsable", role: "admin" } : found;
+        return { nom: user.email, email: user.email, equipe: isOwner ? "Responsable" : "Équipe 1", role: isOwner ? "admin" : "agent" };
+      }, [user, agents]);
+
+      const isAdmin = currentProfile && (currentProfile.role === 'admin' || currentProfile.email.toLowerCase() === ADMIN_EMAIL);
+      const isChefCentre = currentProfile && currentProfile.role === 'chef_centre';
+      const canViewHistorique = isAdmin || isChefCentre;
+      const isModeLibreAdmin = isAdmin && form.equipe === 'Hors Garde';
 
       React.useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged((currentUser) => {
-          setUser(currentUser);
-          setAuthLoading(false);
-          if (currentUser && currentUser.email) {
-            const profile = AGENT_PROFILES[currentUser.email.toLowerCase()];
-            if (profile) {
-              setForm(prev => ({ ...prev, nom: profile.nom, equipe: profile.equipe }));
-            }
-          }
-        });
-        return unsubscribe;
+        if (!currentProfile) { setTabInitDone(false); return; }
+        if (!tabInitDone) {
+          setActiveTab((isAdmin || isChefCentre) ? 'parc' : 'verif');
+          setTabInitDone(true);
+        }
+      }, [currentProfile, isAdmin, isChefCentre, tabInitDone]);
+
+      React.useEffect(() => {
+        const unsub = auth.onAuthStateChanged((u) => { setUser(u); setAuthLoading(false); });
+        return unsub;
       }, []);
 
-      const handleLogin = (e) => {
-        e.preventDefault();
-        setLoginError('');
-        auth.signInWithEmailAndPassword(loginEmail, loginPassword)
-          .catch(() => setLoginError("Accès refusé. Identifiants invalides."));
+      React.useEffect(() => {
+        if (!user) return;
+        const refFlotte = db.ref('flotte');
+        const refAgents = db.ref('agents');
+        const refParams = db.ref('parametres');
+        const refVerifs = db.ref('verifications');
+        const refPlan = db.ref('planning');
+        const refAnom = db.ref('anomalies');
+
+        refFlotte.on('value', snap => {
+          const val = snap.val();
+          if (val) setFlotte(Object.values(val));
+          else if (user.email.toLowerCase() === ADMIN_EMAIL) {
+            const obj = {}; DEFAULT_FLOTTE.forEach(v => obj[vehiculeKey(v.id)] = v);
+            refFlotte.set(obj);
+          }
+        });
+        refAgents.on('value', snap => {
+          const val = snap.val();
+          if (val) setAgents(Object.values(val));
+          else if (user.email.toLowerCase() === ADMIN_EMAIL) {
+            const obj = {}; DEFAULT_AGENTS.forEach(a => obj[a.id] = a);
+            refAgents.set(obj);
+          }
+        });
+        refParams.on('value', snap => {
+          const val = snap.val();
+          if (val) {
+            const merged = { ...DEFAULT_PARAMS, ...val };
+            if (!merged.logoSdis || merged.logoSdis === './logo-sdis31.jpg') merged.logoSdis = './SDIS31.png';
+            if (!Array.isArray(merged.controlesPerso)) merged.controlesPerso = [];
+            setParams(merged);
+          } else if (user.email.toLowerCase() === ADMIN_EMAIL) refParams.set(DEFAULT_PARAMS);
+        });
+        refVerifs.on('value', snap => {
+          const val = snap.val();
+          setVerifications(val ? Object.values(val).sort((a,b) => (b.date || '').localeCompare(a.date || '')) : []);
+        });
+        refPlan.on('value', snap => {
+          const val = snap.val();
+          setPlanning(val ? Object.values(val).sort((a,b) => (a.date || '').localeCompare(b.date || '')) : []);
+        });
+        refAnom.on('value', snap => {
+          const val = snap.val();
+          setAnomalies(val ? Object.values(val).sort((a,b) => (b.date || '').localeCompare(a.date || '')) : []);
+        });
+
+        return () => { refFlotte.off(); refAgents.off(); refParams.off(); refVerifs.off(); refPlan.off(); refAnom.off(); };
+      }, [user]);
+
+      const etatParc = React.useMemo(() => {
+        const actifs = flotte.filter(v => v.actif !== false);
+        const cards = actifs.map(v => {
+          const derniereVerif = verifications.find(f => f.vehicule === v.id) || null;
+          const anomOuvertes = anomalies.filter(a => a.vehicule === v.id && a.statut !== 'cloturee');
+          const prochainePlan = planning.find(p => p.vehicule === v.id && (!p.statut || p.statut === 'en_attente')) || null;
+          const etatPlan = prochainePlan ? getEtatTemporelPlanning(prochainePlan.date) : null;
+
+          let statusCode = "ok";
+          let statusLabel = "Opérationnel";
+          let pillClass = "st-ok";
+
+          if (derniereVerif && derniereVerif.estAbsent) {
+            statusCode = "absent";
+            statusLabel = "Absent / Indispo";
+            pillClass = "st-absent";
+          } else if (
+            anomOuvertes.some(a => a.gravite === 'non_conforme') ||
+            (derniereVerif && derniereVerif.resultat === 'non_conforme') ||
+            (etatPlan && etatPlan.code === 'en_retard')
+          ) {
+            statusCode = "err";
+            statusLabel = (etatPlan && etatPlan.code === 'en_retard') ? "En retard / Anomalie" : "Anomalie en cours";
+            pillClass = "st-err";
+          } else if (
+            anomOuvertes.length > 0 ||
+            (derniereVerif && derniereVerif.resultat === 'surveiller') ||
+            (etatPlan && etatPlan.code === 'a_faire')
+          ) {
+            statusCode = "warn";
+            statusLabel = (etatPlan && etatPlan.code === 'a_faire') ? "À vérifier" : "À surveiller";
+            pillClass = "st-warn";
+          }
+
+          return {
+            vehicule: v,
+            derniereVerif,
+            anomOuvertes,
+            prochainePlan,
+            equipeProchaine: prochainePlan ? trouverEquipeAgent(prochainePlan.agent, agents) : "",
+            statusCode,
+            statusLabel,
+            pillClass
+          };
+        });
+
+        return {
+          cards,
+          nbOk: cards.filter(c => c.statusCode === 'ok').length,
+          nbWarn: cards.filter(c => c.statusCode === 'warn').length,
+          nbErr: cards.filter(c => c.statusCode === 'err').length,
+          nbAbsent: cards.filter(c => c.statusCode === 'absent').length
+        };
+      }, [flotte, verifications, anomalies, planning, agents]);
+
+      const prochaineEquipePrevue = React.useMemo(() => {
+        const enAttente = planning.filter(p => !p.statut || p.statut === 'en_attente');
+        for (const p of enAttente) {
+          const eq = trouverEquipeAgent(p.agent, agents);
+          if (eq) return eq;
+        }
+        return 'Hors Garde';
+      }, [planning, agents]);
+
+      React.useEffect(() => {
+        if (!currentProfile || form.id) return;
+        if (isAdmin) {
+          if (!adminEquipeInitDone && planning.length > 0) {
+            setForm(prev => ({ ...prev, nom: currentProfile.nom, equipe: prochaineEquipePrevue }));
+            setShowManualGrid(prochaineEquipePrevue === 'Hors Garde');
+            setAdminEquipeInitDone(true);
+          } else if (!form.nom) {
+            setForm(prev => ({ ...prev, nom: currentProfile.nom }));
+          }
+        } else {
+          setForm(prev => ({ ...prev, nom: currentProfile.nom, equipe: currentProfile.equipe }));
+        }
+      }, [currentProfile, isAdmin, planning, prochaineEquipePrevue, adminEquipeInitDone, form.id]);
+
+      const missionsEquipe = React.useMemo(() => {
+        if (!currentProfile || isModeLibreAdmin) return [];
+        let nomsCibles = [currentProfile.nom];
+        if (isAdmin && form.equipe && form.equipe !== 'Hors Garde') {
+          nomsCibles = agents.filter(a => a.equipe === form.equipe).map(a => a.nom);
+        }
+        return planning.filter(p => {
+          if (!p.date || !p.agent) return false;
+          if (p.statut && p.statut !== 'en_attente') return false;
+          return nomsCibles.some(nom => agentCorrespond(p.agent, nom));
+        });
+      }, [planning, currentProfile, isAdmin, isModeLibreAdmin, form.equipe, agents]);
+
+      const prochainControleInfo = React.useMemo(() => {
+        if (missionsEquipe.length === 0) return null;
+        const premiereDate = missionsEquipe[0].date;
+        const memeDate = missionsEquipe.filter(m => m.date === premiereDate);
+        const etat = getEtatTemporelPlanning(premiereDate);
+        return {
+          date: premiereDate,
+          vehicules: memeDate.map(m => `${m.vehicule} (${m.typeControle})`).join(', '),
+          etat: etat
+        };
+      }, [missionsEquipe]);
+
+      const missionsAffichees = React.useMemo(() => missionsEquipe.slice(0, 8), [missionsEquipe]);
+
+      const selectMission = (m) => {
+        setSelectedMissionId(m.id);
+        setTypeLocked(true);
+        setShowManualGrid(false);
+        const eqMission = trouverEquipeAgent(m.agent, agents);
+        setForm(prev => ({
+          ...prev,
+          equipe: isAdmin && eqMission ? eqMission : prev.equipe,
+          vehicule: m.vehicule,
+          typeControle: m.typeControle || 'Hebdomadaire',
+          estAbsent: false
+        }));
       };
 
-      const handleChange = (field, value) => { setForm(prev => ({ ...prev, [field]: value })); };
+      const handleEquipeChange = (newEq) => {
+        setForm(prev => ({ ...prev, equipe: newEq, vehicule: '' }));
+        setSelectedMissionId(null);
+        setTypeLocked(false);
+        setShowManualGrid(newEq === 'Hors Garde');
+      };
 
-      const activeChecks = [
-        form.huileMoteur, form.liquideRefroidissement, form.eclairage, form.avertisseurs,
-        ...(hasAdBlue ? [form.adBlue] : []),
-        ...(hasGroupe ? [form.carburantGroupe] : []),
-        ...(form.typeControle === 'Mensuel' ? [
-          form.laveGlace, form.directionAssistee, form.essuieGlaces, form.pressionPneus,
-          ...(hasPurgeAir ? [form.purgeAir] : []),
-          ...(hasGroupe ? [form.huileGroupe] : [])
-        ] : [])
-      ];
-      const nbErr = activeChecks.filter(v => ['Non Conforme', 'Non effectuée', 'À remplacer'].includes(v)).length;
-      const nbWarn = activeChecks.filter(v => ['À surveiller', 'À compléter'].includes(v)).length;
+      const planningSplit = React.useMemo(() => {
+        const limiteFuture = Date.now() + (7 * 86400000);
+        const enCours = [];
+        const archives = [];
+        const aVenir = [];
 
-      const handleSubmit = (e) => {
+        planning.forEach(p => {
+          if (planFilterAgent && !String(p.agent || '').toLowerCase().includes(planFilterAgent.toLowerCase())) return;
+          if (planFilterEquipe) {
+            const eq = trouverEquipeAgent(p.agent, agents);
+            if (eq !== planFilterEquipe) return;
+          }
+          if (p.statut && p.statut !== 'en_attente') {
+            archives.push(p);
+          } else {
+            const t = new Date(p.date).getTime();
+            if (t <= limiteFuture) enCours.push(p);
+            else aVenir.push(p);
+          }
+        });
+
+        archives.sort((a, b) => (b.dateRealisation || b.date || '').localeCompare(a.dateRealisation || a.date || ''));
+        const nbActifsOuRetard = enCours.filter(p => getEtatTemporelPlanning(p.date).code !== 'prevu').length;
+        return { enCours, archives, aVenir, nbActifsOuRetard };
+      }, [planning, planFilterAgent, planFilterEquipe, agents]);
+
+      const mesVerifsRecentes = React.useMemo(() => {
+        if (!currentProfile) return [];
+        const limit = Date.now() - (24 * 60 * 60 * 1000);
+        return verifications.filter(v => v.nom === currentProfile.nom && (v.timestamp || 0) >= limit).slice(0, 5);
+      }, [verifications, currentProfile]);
+
+      const selectedVehObj = flotte.find(v => v.id === form.vehicule) || {};
+      const controlesVehiculeSelectionne = React.useMemo(() => {
+        if (!form.vehicule) return [];
+        const activeKeys = Array.isArray(selectedVehObj.controlesActifs)
+          ? selectedVehObj.controlesActifs
+          : buildDefaultControlesVehicule(selectedVehObj);
+        return catalogueControles.filter(c => {
+          if (!activeKeys.includes(c.key)) return false;
+          if (form.typeControle === 'Hebdomadaire' && c.frequence === 'Mensuel') return false;
+          return true;
+        });
+      }, [form.vehicule, selectedVehObj, catalogueControles, form.typeControle]);
+
+      const getValeurControle = (key) => {
+        const raw = key.startsWith("perso_") ? (form.controlesCustom && form.controlesCustom[key]) : form[key];
+        return normaliserValeurControle(raw) || "Conforme";
+      };
+
+      const setValeurControle = (key, val) => {
+        if (key.startsWith("perso_")) {
+          setForm(prev => ({ ...prev, controlesCustom: { ...(prev.controlesCustom || {}), [key]: val } }));
+        } else {
+          setForm(prev => ({ ...prev, [key]: val }));
+        }
+      };
+
+      const activeChecks = controlesVehiculeSelectionne.map(c => getValeurControle(c.key));
+      const nbErr = activeChecks.filter(v => getToneForValue(v) === 'err').length;
+      const nbWarn = activeChecks.filter(v => getToneForValue(v) === 'warn').length;
+
+      const handleLogin = (e) => {
+        e.preventDefault(); setLoginError('');
+        auth.signInWithEmailAndPassword(loginEmail, loginPassword).catch(() => setLoginError("Identifiants invalides."));
+      };
+
+      const handleChangePassword = (e) => {
         e.preventDefault();
-        if (!form.vehicule) { alert("Sélectionne un engin avant de valider."); return; }
+        if (newPwd.length < 6) { alert("6 caractères minimum."); return; }
+        auth.currentUser.updatePassword(newPwd)
+          .then(() => { setShowPwdModal(false); setNewPwd(''); showToast("✅ Mot de passe mis à jour !"); })
+          .catch(() => alert("Reconnecte-toi récemment avant de changer ton mot de passe."));
+      };
 
-        // SÉCURITÉ 1 : Si un défaut est coché, interdire de laisser vide ou d'écrire juste "RAS"
-        if (!form.estAbsent && nbErr > 0 && estObservationRAS(form.observations)) {
-          alert("⚠️ Tu as signalé un défaut sur l'engin : merci de préciser obligatoirement le détail de l'anomalie dans la case Observations.");
+      const handleCreateAccount = async () => {
+        const nom = newAg.nom.trim();
+        const email = newAg.email.trim().toLowerCase();
+        const password = newAg.password.trim();
+
+        if (!nom || !email) { alert("Renseigne le nom et l'adresse email."); return; }
+        if (password && password.length < 6) { alert("Le mot de passe provisoire doit faire au moins 6 caractères."); return; }
+
+        setCreatingAccount(true);
+        try {
+          let authMsg = "";
+          if (password) {
+            try {
+              await secondaryAuth.createUserWithEmailAndPassword(email, password);
+              await secondaryAuth.signOut();
+              authMsg = " (accès connexion créé !)";
+            } catch (authErr) {
+              if (authErr.code === 'auth/email-already-in-use') {
+                authMsg = " (l'email existait déjà dans Firebase Auth, profil mis à jour)";
+              } else if (authErr.code === 'auth/invalid-email') {
+                alert("Adresse email invalide.");
+                setCreatingAccount(false);
+                return;
+              } else {
+                alert("Erreur création compte : " + authErr.message);
+                setCreatingAccount(false);
+                return;
+              }
+            }
+          }
+
+          const id = "ag_" + Date.now();
+          await db.ref('agents/' + id).set({
+            id,
+            nom,
+            email,
+            equipe: newAg.role === 'chef_centre' ? 'Chef de centre' : newAg.equipe,
+            role: newAg.role
+          });
+
+          setNewAg({ nom: '', email: '', password: '', equipe: 'Équipe 1', role: 'agent' });
+          showToast("✅ Compte ajouté" + authMsg);
+        } catch (err) {
+          alert("Erreur : " + err.message);
+        }
+        setCreatingAccount(false);
+      };
+
+      const toggleVehControle = (key) => {
+        setVehEditor(prev => {
+          const exists = prev.controlesActifs.includes(key);
+          return {
+            ...prev,
+            controlesActifs: exists ? prev.controlesActifs.filter(k => k !== key) : [...prev.controlesActifs, key]
+          };
+        });
+      };
+
+      const openNewVehiculeModal = () => {
+        setVehEditor(emptyVehEditor);
+        setVehModalStep('infos');
+        setVehModalOpen(true);
+      };
+
+      const startEditVehicule = (v) => {
+        setVehEditor({
+          id: v.id,
+          originalId: v.id,
+          svg: v.svg || 'VSAV',
+          desc: v.desc || '',
+          cat: v.cat || 'cat-secours',
+          immat: v.immat || '',
+          rfgi: v.rfgi || '',
+          ctPeriode: v.ctPeriode || '12m',
+          ctPollutionAnnuel: !!v.ctPollutionAnnuel,
+          dernierTypeCT: v.dernierTypeCT || 'complet',
+          dernierCT: v.dernierCT || '',
+          prochainCT: v.prochainCT || '',
+          pressionAV: v.pressionAV || '',
+          pressionAR: v.pressionAR || '',
+          kmArrivee: v.kmArrivee || '',
+          dateArrivee: v.dateArrivee || '',
+          hasAdBlue: !!v.hasAdBlue,
+          hasPurgeAir: !!v.hasPurgeAir,
+          hasGroupe: !!v.hasGroupe,
+          controlesActifs: Array.isArray(v.controlesActifs) ? [...v.controlesActifs] : buildDefaultControlesVehicule(v)
+        });
+        setVehModalStep('infos');
+        setVehModalOpen(true);
+      };
+
+      const handleSaveVehicule = async () => {
+        const cleanId = vehEditor.id.trim();
+        if (!cleanId) { alert("Renseigne l'indicatif / nom de l'engin (ex: VSAV 72)."); setVehModalStep('infos'); return; }
+        const payload = {
+          id: cleanId,
+          svg: vehEditor.svg,
+          desc: vehEditor.desc.trim(),
+          cat: vehEditor.cat,
+          immat: vehEditor.immat.trim().toUpperCase(),
+          rfgi: vehEditor.rfgi.trim(),
+          ctPeriode: vehEditor.ctPeriode || '12m',
+          ctPollutionAnnuel: !!vehEditor.ctPollutionAnnuel,
+          dernierTypeCT: vehEditor.dernierTypeCT || 'complet',
+          dernierCT: vehEditor.dernierCT || '',
+          prochainCT: vehEditor.prochainCT || '',
+          pressionAV: vehEditor.pressionAV.trim(),
+          pressionAR: vehEditor.pressionAR.trim(),
+          kmArrivee: vehEditor.kmArrivee !== '' ? String(vehEditor.kmArrivee).trim() : '',
+          dateArrivee: vehEditor.dateArrivee || '',
+          hasAdBlue: !!vehEditor.hasAdBlue,
+          hasPurgeAir: !!vehEditor.hasPurgeAir,
+          hasGroupe: !!vehEditor.hasGroupe,
+          controlesActifs: vehEditor.controlesActifs,
+          actif: true
+        };
+        try {
+          if (vehEditor.originalId && vehEditor.originalId !== cleanId) {
+            await db.ref('flotte/' + vehiculeKey(vehEditor.originalId)).remove();
+          }
+          await db.ref('flotte/' + vehiculeKey(cleanId)).set(payload);
+          showToast(vehEditor.originalId ? `✅ Véhicule ${cleanId} mis à jour !` : `✅ Véhicule ${cleanId} ajouté !`);
+          setVehEditor(emptyVehEditor);
+          setVehModalOpen(false);
+        } catch (err) {
+          alert("Erreur enregistrement véhicule : " + err.message);
+        }
+      };
+
+      const handleDeleteVehiculeDefinitif = async (v) => {
+        const msg = `⚠️ SUPPRESSION DÉFINITIVE de ${v.id} ?\n\nL'engin sera retiré de la flotte active (et de Firebase). Les anciennes fiches d'historique restent conservées avec l'indicatif ${v.id}.`;
+        if (!confirm(msg)) return;
+        try {
+          await db.ref('flotte/' + vehiculeKey(v.id)).remove();
+          if (vehEditor.originalId === v.id) { setVehEditor(emptyVehEditor); setVehModalOpen(false); }
+          showToast(`🗑️ Véhicule ${v.id} supprimé définitivement.`);
+        } catch (err) {
+          alert("Erreur suppression : " + err.message);
+        }
+      };
+
+      const handleApplyRemplacementPlanning = async () => {
+        const { oldVehiculeId, newVehiculeId, fromDate, onlyUnfinished } = replacePlanModal;
+        if (!oldVehiculeId || !newVehiculeId) { alert("Sélectionne l'ancien et le nouveau véhicule."); return; }
+        if (oldVehiculeId === newVehiculeId) { alert("Choisis deux véhicules différents."); return; }
+
+        const targets = planning.filter(p => {
+          if (p.vehicule !== oldVehiculeId) return false;
+          if (onlyUnfinished && p.statut && p.statut !== 'en_attente') return false;
+          if (fromDate && p.date && p.date < fromDate) return false;
+          return true;
+        });
+
+        if (targets.length === 0) {
+          alert("Aucune ligne de planning correspondante à basculer.");
           return;
         }
 
-        setLoading(true);
-        let payload = { ...form };
+        if (!confirm(`Basculer ${targets.length} ligne(s) de planning de ${oldVehiculeId} vers ${newVehiculeId} ?\n\nL'historique des contrôles déjà réalisés reste intact.`)) return;
 
-        // SÉCURITÉ 2 : Si l'agent a écrit "RAS", "R.A.S", "OK" ou "Néant", on vide la case pour éviter l'alerte mail inutile
-        if (estObservationRAS(payload.observations)) {
-          payload.observations = '';
+        try {
+          const updates = {};
+          targets.forEach(p => {
+            updates[`planning/${p.id}/vehicule`] = newVehiculeId;
+            updates[`planning/${p.id}/remplaceDepuis`] = oldVehiculeId;
+          });
+          await db.ref().update(updates);
+          setReplacePlanModal({ open: false, oldVehiculeId: '', newVehiculeId: '', fromDate: new Date().toISOString().split('T')[0], onlyUnfinished: true });
+          showToast(`🔄 ${targets.length} ligne(s) basculées vers ${newVehiculeId} !`);
+        } catch (err) {
+          alert("Erreur remplacement planning : " + err.message);
         }
-
-        if (payload.estAbsent) {
-          payload.kilometrage = ''; payload.heuresMoteur = ''; payload.observations = ''; payload.huileMoteur = ''; payload.liquideRefroidissement = ''; payload.eclairage = ''; payload.avertisseurs = ''; payload.adBlue = ''; payload.carburantGroupe = ''; payload.laveGlace = ''; payload.directionAssistee = ''; payload.essuieGlaces = ''; payload.pressionPneus = ''; payload.purgeAir = ''; payload.huileGroupe = '';
-        } else {
-          payload.motifAbsence = '';
-          if (!hasAdBlue) payload.adBlue = '';
-          if (!hasGroupe) { payload.carburantGroupe = ''; payload.huileGroupe = ''; }
-          if (!hasPurgeAir) payload.purgeAir = '';
-          if (payload.typeControle === 'Hebdomadaire') { payload.laveGlace = ''; payload.directionAssistee = ''; payload.essuieGlaces = ''; payload.pressionPneus = ''; payload.purgeAir = ''; payload.huileGroupe = ''; }
-        }
-
-        fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) })
-        .then(res => res.json())
-        .then(() => {
-          setLoading(false); setSuccess(true); setTimeout(() => setSuccess(false), 4000);
-          const profile = (user && user.email) ? AGENT_PROFILES[user.email.toLowerCase()] : null;
-          setForm(prev => ({
-            ...prev, vehicule: '', kilometrage: '', heuresMoteur: '', observations: '', estAbsent: false, motifAbsence: '',
-            nom: profile ? profile.nom : prev.nom,
-            equipe: profile ? profile.equipe : prev.equipe,
-            huileMoteur: 'Conforme', liquideRefroidissement: 'Conforme', eclairage: 'Conforme', avertisseurs: 'Conforme',
-            adBlue: 'Plein (> 1/2)', carburantGroupe: 'Plein', laveGlace: 'Conforme', directionAssistee: 'Conforme',
-            essuieGlaces: 'Bon état', pressionPneus: 'Conforme', purgeAir: 'Effectuée (Purge OK)', huileGroupe: 'Conforme'
-          }));
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        })
-        .catch(err => { console.error(err); setLoading(false); alert("Erreur de connexion."); });
       };
 
-      if (authLoading) return <div style={{textAlign: 'center', marginTop: '60px', color: '#9ca3af'}}>Initialisation du terminal CIS Rieumes...</div>;
+      const handleAddPlanModal = () => {
+        if (!newPlan.vehicule || !newPlan.agent) { alert("Choisis véhicule et agent."); return; }
+        const id = "plan_" + Date.now();
+        db.ref('planning/' + id).set({ id, ...newPlan, statut: 'en_attente', observations: '' });
+        setPlanModalOpen(false);
+        showToast("✅ Vérification ajoutée au planning !");
+      };
+
+      const handleAddTypeModal = () => {
+        const val = newTypeCtrl.trim();
+        if (!val) return;
+        const updatedTypes = [...(params.typesControle || []), val];
+        const updatedParams = { ...params, typesControle: updatedTypes };
+        setParams(updatedParams);
+        db.ref('parametres/typesControle').set(updatedTypes);
+        setNewTypeCtrl('');
+        setTypeModalOpen(false);
+        showToast(`✅ Type "${val}" ajouté !`);
+      };
+
+      const handleAddPersoCtrlModal = () => {
+        const lbl = newPersoCtrl.label.trim();
+        if (!lbl) return;
+        const key = "perso_" + Date.now();
+        const updatedPerso = [...(params.controlesPerso || []), { key, label: lbl, frequence: newPersoCtrl.frequence }];
+        const updatedParams = { ...params, controlesPerso: updatedPerso };
+        setParams(updatedParams);
+        db.ref('parametres/controlesPerso').set(updatedPerso);
+        setNewPersoCtrl({ label: '', frequence: 'Tous' });
+        setCtrlModalOpen(false);
+        showToast(`✅ Point de contrôle "${lbl}" ajouté !`);
+      };
+
+      const handleSubmitVerif = async (e) => {
+        e.preventDefault();
+        if (!form.vehicule) { alert("Sélectionne un engin."); return; }
+        if (!form.estAbsent && nbErr > 0 && estObservationRAS(form.observations)) {
+          alert("⚠️ Un défaut est coché : précise obligatoirement l'anomalie dans Observations.");
+          return;
+        }
+        setSaving(true);
+        const verifId = form.id || ("verif_" + Date.now());
+        const obsPropre = estObservationRAS(form.observations) ? "" : form.observations.trim();
+        const resultat = analyserResultat({ ...form, observations: obsPropre }, catalogueControles);
+
+        const record = {
+          ...form,
+          id: verifId,
+          nom: isAdmin ? form.nom : currentProfile.nom,
+          observations: obsPropre,
+          resultat: resultat,
+          timestamp: form.timestamp || Date.now(),
+          modifieLe: form.id ? Date.now() : null
+        };
+
+        try {
+          await db.ref('verifications/' + verifId).set(record);
+
+          let matchPlan = selectedMissionId ? planning.find(p => p.id === selectedMissionId) : null;
+          if (!matchPlan) {
+            matchPlan = planning.find(p => p.vehicule === record.vehicule && (!p.statut || p.statut === 'en_attente') && Math.abs(new Date(p.date) - new Date(record.date)) <= 7 * 86400000);
+          }
+          if (matchPlan) {
+            await db.ref('planning/' + matchPlan.id).update({
+              statut: resultat,
+              observations: obsPropre,
+              dateRealisation: record.date,
+              realisePar: record.nom
+            });
+          }
+
+          if (resultat === 'non_conforme' || resultat === 'surveiller' || obsPropre !== '') {
+            const anomId = "anom_" + verifId;
+            await db.ref('anomalies/' + anomId).set({
+              id: anomId, verifId: verifId, date: record.date, vehicule: record.vehicule,
+              agent: record.nom, equipe: record.equipe, typeControle: record.typeControle,
+              gravite: resultat, observations: obsPropre || "Point signalé sur la fiche",
+              statut: "ouverte", timestamp: Date.now()
+            });
+            fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'alerte_fiche', ...record }) }).catch(() => {});
+          }
+
+          showToast(form.id ? "✅ Fiche modifiée !" : "✅ Vérification enregistrée et passée au vert !");
+          setForm({ ...emptyForm, nom: currentProfile.nom, equipe: form.equipe });
+          setSelectedMissionId(null);
+          setTypeLocked(false);
+          setShowManualGrid(isModeLibreAdmin);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+          alert("Erreur Firebase : " + err.message);
+        }
+        setSaving(false);
+      };
+
+      const startEditVerif = (v) => {
+        setForm({ ...emptyForm, ...v, controlesCustom: v.controlesCustom || {} });
+        setSelectedMissionId(null);
+        setTypeLocked(false);
+        setShowManualGrid(true);
+        setActiveTab('verif');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const buildAnomalieMail = (a) => {
+        const sujet = `[CIS Rieumes] Signalement anomalie ${a.vehicule} (${formatDateFr(a.date)})`;
+        const corps = `Bonjour,\n\nSuite à la vérification (${a.typeControle}) effectuée le ${formatDateFr(a.date)} par ${a.agent} (${a.equipe}), l'anomalie suivante a été constatée sur l'engin ${a.vehicule} :\n\n- Détail : ${a.observations}\n\nMerci de bien vouloir prendre en compte cette demande d'intervention.\n\nCordialement,\n\n${params.signatureSdis}`;
+        return { sujet, corps };
+      };
+
+      const copyAnomalieMail = (a) => {
+        const { sujet, corps } = buildAnomalieMail(a);
+        navigator.clipboard.writeText(`Destinataire : ${params.emailAtelier}\nObjet : ${sujet}\n\n${corps}`);
+        showToast("📋 Mail + signature copiés !");
+      };
+
+      const openMailClient = (a) => {
+        const { sujet, corps } = buildAnomalieMail(a);
+        window.location.href = `mailto:${encodeURIComponent(params.emailAtelier)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+      };
+
+      const sendTestMailAnomalie = (a) => {
+        const { sujet, corps } = buildAnomalieMail(a);
+        fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send_email_anomalie', modeTest: true, sujet, corps })
+        }).then(() => showToast("🧪 Mail de test envoyé sur ton adresse !")).catch(() => alert("Erreur d'envoi test."));
+      };
+
+      const updateAnomalieStatut = (a, newStatut) => {
+        db.ref('anomalies/' + a.id).update({ statut: newStatut, dateMaj: new Date().toISOString().split('T')[0] });
+        showToast(`Statut mis à jour : ${newStatut}`);
+      };
+
+      const handleBackupDrive = () => {
+        showToast("⏳ Sauvegarde JSON sur Google Drive...");
+        const snapshot = { exportDate: new Date().toISOString(), flotte, agents, params, verifications, planning, anomalies };
+        fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'backup_json_drive', data: snapshot })
+        }).then(r => r.json()).then(res => {
+          if (res.status === 'success') showToast("☁️ Sauvegarde JSON enregistrée sur Drive !");
+          else alert("Erreur Drive : " + res.message);
+        }).catch(() => alert("Erreur réseau Drive."));
+      };
+
+      const handleBackupLocal = () => {
+        const snapshot = { exportDate: new Date().toISOString(), flotte, agents, params, verifications, planning, anomalies };
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `CIS_Rieumes_Backup_${new Date().toISOString().split('T')[0]}.json`; a.click();
+      };
+
+      const handleRestoreJsonFile = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (!data.verifications && !data.planning && !data.flotte) {
+              alert("Ce fichier JSON ne ressemble pas à une sauvegarde CIS Rieumes valide.");
+              return;
+            }
+            const nbV = (data.verifications || []).length;
+            const nbP = (data.planning || []).length;
+            if (!confirm(`Restaurer cette sauvegarde du ${formatDateFr((data.exportDate || '').split('T')[0])} ?\n(${nbV} vérifications, ${nbP} lignes planning)\n\nAttention : cela remplacera les données actuelles dans Firebase.`)) return;
+            const payload = {};
+            if (Array.isArray(data.flotte)) { payload.flotte = {}; data.flotte.forEach(v => { if (v.id) payload.flotte[vehiculeKey(v.id)] = v; }); }
+            if (Array.isArray(data.agents)) { payload.agents = {}; data.agents.forEach(a => { if (a.id) payload.agents[a.id] = a; }); }
+            if (data.params) payload.parametres = data.params;
+            if (Array.isArray(data.verifications)) { payload.verifications = {}; data.verifications.forEach(v => { if (v.id) payload.verifications[v.id] = v; }); }
+            if (Array.isArray(data.planning)) { payload.planning = {}; data.planning.forEach(p => { if (p.id) payload.planning[p.id] = p; }); }
+            if (Array.isArray(data.anomalies)) { payload.anomalies = {}; data.anomalies.forEach(a => { if (a.id) payload.anomalies[a.id] = a; }); }
+            await db.ref().update(payload);
+            showToast("✅ Sauvegarde JSON restaurée avec succès dans Firebase !");
+          } catch (err) {
+            alert("Erreur de lecture du fichier JSON : " + err.message);
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      };
+
+      const filteredHist = verifications.filter(v => {
+        if (histVehicule && v.vehicule !== histVehicule) return false;
+        if (histDebut && v.date < histDebut) return false;
+        if (histFin && v.date > histFin) return false;
+        return true;
+      });
+
+      const recapParEngin = React.useMemo(() => {
+        const sourceVehicules = histVehicule ? flotte.filter(v => v.id === histVehicule) : flotte.filter(v => v.actif !== false);
+        return sourceVehicules.map(v => {
+          const fichesVeh = filteredHist.filter(f => f.vehicule === v.id);
+          const derniere = fichesVeh[0] || null;
+          const nbAnom = fichesVeh.filter(f => f.resultat === 'non_conforme').length;
+          const nbSurv = fichesVeh.filter(f => f.resultat === 'surveiller').length;
+          const nbAbs = fichesVeh.filter(f => f.estAbsent).length;
+          return {
+            vehicule: v.id,
+            desc: v.desc,
+            nbFiches: fichesVeh.length,
+            derniereDate: derniere ? formatDateFr(derniere.date) : '-',
+            dernierKm: derniere && derniere.kilometrage ? `${derniere.kilometrage} km` : '-',
+            nbAnom,
+            nbSurv,
+            nbAbs
+          };
+        });
+      }, [flotte, filteredHist, histVehicule]);
+
+      const toggleHistDetail = (id) => setExpandedHistIds(prev => ({ ...prev, [id]: !prev[id] }));
+      const toggleAllHistDetails = (expand) => {
+        if (!expand) { setExpandedHistIds({}); return; }
+        const all = {}; filteredHist.forEach(v => all[v.id] = true); setExpandedHistIds(all);
+      };
+
+      const nbAnomOuvertes = anomalies.filter(a => a.statut !== 'cloturee').length;
+
+      if (authLoading) return <div style={{textAlign: 'center', marginTop: '60px', color: '#9ca3af'}}>Initialisation CIS Rieumes...</div>;
 
       if (!user) {
         return (
           <div className="app-container" style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '90vh'}}>
             <div className="header" style={{flexDirection: 'column', textAlign: 'center'}}>
-              <div className="logo-container" style={{width: '105px', height: '105px'}}><img src="./logo.png" alt="Écusson" className="logo-img" /></div>
+              <div className="logo-container" style={{width: '96px', height: '96px'}}><img src="./logo.png" alt="CIS Rieumes" className="logo-img" /></div>
               <div className="header-text" style={{textAlign: 'center'}}><h1>Sapeurs-<span>Pompiers</span></h1><p>CIS Rieumes • Gestion Parc Engins</p></div>
             </div>
             <div className="card">
               <div className="card-header" style={{justifyContent: 'center'}}><h2 className="card-title"><span className="card-title-bar"></span> Identification Agent</h2></div>
               {loginError && <div className="error-msg">{loginError}</div>}
               <form onSubmit={handleLogin}>
-                <div className="form-group">
-                  <label>Adresse Email SDIS 31</label>
-                  <input type="email" placeholder="prenom.nom@sdis31.fr" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
-                </div>
-                <div className="form-group">
-                  <label>Mot de passe</label>
-                  <input type="password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
-                </div>
+                <label>Adresse Email SDIS 31</label>
+                <input type="email" placeholder="prenom.nom@sdis31.fr" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} required />
+                <label>Mot de passe</label>
+                <input type="password" placeholder="••••••••" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required />
                 <button type="submit" className="btn-submit">Ouvrir la session</button>
               </form>
             </div>
@@ -455,257 +1320,1241 @@
         );
       }
 
-      const initials = form.nom ? form.nom.split(' ').slice(-2).map(n => n[0]).join('') : 'SP';
+      const initials = currentProfile.nom.split(' ').slice(-2).map(n => n[0]).join('').toUpperCase();
+      const roleSubtitle = isAdmin ? "RESPONSABLE VÉHICULES" : isChefCentre ? "CHEF DE CENTRE" : currentProfile.equipe;
 
       return (
-        <div className="app-container">
-          {success && <div className="toast-success">✅ Vérification transmise au tableau !</div>}
+        <div className={`app-container ${activeTab !== 'verif' ? 'wide-mode' : ''}`}>
+          {toast && <div className="toast-success no-print">{toast}</div>}
 
-          <div className="topbar">
+          {showPwdModal && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box">
+                <h3 style={{marginTop: 0}}>🔑 Changer mon mot de passe</h3>
+                <form onSubmit={handleChangePassword}>
+                  <label>Nouveau mot de passe (6 car. min)</label>
+                  <input type="password" value={newPwd} onChange={e => setNewPwd(e.target.value)} required />
+                  <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end'}}>
+                    <button type="button" className="btn-action" onClick={() => setShowPwdModal(false)}>Annuler</button>
+                    <button type="submit" className="btn-action primary">Valider</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* MODALE CRÉATION / MODIFICATION VÉHICULE EN 3 ÉTAPES */}
+          {vehModalOpen && isAdmin && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box modal-wide">
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
+                  <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
+                    <VehiculeIcon type={vehEditor.svg} />
+                    <div>
+                      <h3 style={{margin: 0}}>
+                        {vehEditor.originalId ? `Modifier ${vehEditor.originalId}` : 'Nouvel engin au CIS'}
+                      </h3>
+                      <span style={{fontSize:'11px', color:'var(--text-sec)'}}>
+                        {vehEditor.controlesActifs.length} point(s) de contrôle actif(s)
+                      </span>
+                    </div>
+                  </div>
+                  <button type="button" className="btn-mini" onClick={() => setVehModalOpen(false)}>✕ Fermer</button>
+                </div>
+
+                <div className="modal-steps">
+                  <button type="button" className={`modal-step-btn ${vehModalStep === 'infos' ? 'active' : ''}`} onClick={() => setVehModalStep('infos')}>
+                    1. Identité & CT
+                  </button>
+                  <button type="button" className={`modal-step-btn ${vehModalStep === 'equip' ? 'active' : ''}`} onClick={() => setVehModalStep('equip')}>
+                    2. Équipements & Pneus
+                  </button>
+                  <button type="button" className={`modal-step-btn ${vehModalStep === 'controles' ? 'active' : ''}`} onClick={() => setVehModalStep('controles')}>
+                    3. Contrôles ({vehEditor.controlesActifs.length})
+                  </button>
+                </div>
+
+                {vehModalStep === 'infos' && (
+                  <div>
+                    <div className="grid-3">
+                      <div><label>Indicatif / Nom</label><input placeholder="ex: VSAV 72" value={vehEditor.id} onChange={e => setVehEditor({...vehEditor, id: e.target.value})} /></div>
+                      <div><label>Immatriculation</label><input placeholder="ex: AB-123-CD" value={vehEditor.immat} onChange={e => setVehEditor({...vehEditor, immat: e.target.value})} /></div>
+                      <div><label>N° RFGI</label><input placeholder="ex: 31-042" value={vehEditor.rfgi} onChange={e => setVehEditor({...vehEditor, rfgi: e.target.value})} /></div>
+                    </div>
+
+                    <div className="grid-2">
+                      <div><label>Affectation / Description</label><input placeholder="ex: Secours à Personnes" value={vehEditor.desc} onChange={e => setVehEditor({...vehEditor, desc: e.target.value})} /></div>
+                      <div>
+                        <label>Silhouette / Catégorie</label>
+                        <select value={vehEditor.svg} onChange={e => {
+                          const svg = e.target.value;
+                          const catMap = { VSAV: 'cat-secours', FPTSR: 'cat-incendie', CCFM: 'cat-fdf', VLTC: 'cat-cmd', VF: 'cat-div', VID: 'cat-div' };
+                          setVehEditor({...vehEditor, svg, cat: catMap[svg] || 'cat-div'});
+                        }}>
+                          <option value="VSAV">VSAV (Secours à personnes)</option>
+                          <option value="FPTSR">FPTSR (Incendie / Sec. routier)</option>
+                          <option value="CCFM">CCFM (Feux de forêts)</option>
+                          <option value="VLTC">VLTC (Véhicule liaison / CDG)</option>
+                          <option value="VF">VF (Fourgonnette logistique)</option>
+                          <option value="VID">VID (Interventions diverses)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid-2">
+                      <div>
+                        <label>Périodicité CT complet</label>
+                        <select value={vehEditor.ctPeriode} onChange={e => {
+                          const per = e.target.value;
+                          const sugg = calculerProchainCT(vehEditor.dernierCT, per, vehEditor.ctPollutionAnnuel);
+                          setVehEditor({...vehEditor, ctPeriode: per, prochainCT: sugg || vehEditor.prochainCT});
+                        }}>
+                          <option value="12m">Annuel (tous les ans)</option>
+                          <option value="24m">Tous les 2 ans</option>
+                          <option value="autre">Spécifique / Autre</option>
+                        </select>
+                      </div>
+                      <div style={{display:'flex', alignItems:'flex-end', paddingBottom:'10px'}}>
+                        <label className={`checkbox-tile ${vehEditor.ctPollutionAnnuel ? 'checked' : ''}`} style={{width:'100%', marginBottom:0}}>
+                          <input type="checkbox" checked={!!vehEditor.ctPollutionAnnuel} onChange={e => {
+                            const poll = e.target.checked;
+                            const sugg = calculerProchainCT(vehEditor.dernierCT, vehEditor.ctPeriode, poll);
+                            setVehEditor({...vehEditor, ctPollutionAnnuel: poll, prochainCT: sugg || vehEditor.prochainCT});
+                          }} />
+                          <span>Contrôle pollution annuel (alternance)</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {vehEditor.ctPollutionAnnuel && vehEditor.ctPeriode === '24m' && (
+                      <div>
+                        <label>Nature du dernier passage effectué</label>
+                        <select value={vehEditor.dernierTypeCT || 'complet'} onChange={e => {
+                          const dType = e.target.value;
+                          const sugg = calculerProchainCT(vehEditor.dernierCT, vehEditor.ctPeriode, true);
+                          setVehEditor({...vehEditor, dernierTypeCT: dType, prochainCT: sugg || vehEditor.prochainCT});
+                        }}>
+                          <option value="complet">CT complet (prochain = Contrôle pollution à +1 an)</option>
+                          <option value="pollution">Contrôle pollution (prochain = CT complet à +1 an)</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="grid-2">
+                      <div>
+                        <label>Date du dernier passage</label>
+                        <input type="date" value={vehEditor.dernierCT} onChange={e => {
+                          const dCT = e.target.value;
+                          const sugg = calculerProchainCT(dCT, vehEditor.ctPeriode, vehEditor.ctPollutionAnnuel);
+                          setVehEditor({...vehEditor, dernierCT: dCT, prochainCT: sugg || vehEditor.prochainCT});
+                        }} />
+                      </div>
+                      <div>
+                        <label>
+                          Prochaine échéance {vehEditor.ctPollutionAnnuel && vehEditor.ctPeriode === '24m' ? `(${vehEditor.dernierTypeCT === 'pollution' ? 'CT complet' : 'Contrôle pollution'})` : ''}
+                        </label>
+                        <input type="date" value={vehEditor.prochainCT} onChange={e => setVehEditor({...vehEditor, prochainCT: e.target.value})} />
+                      </div>
+                    </div>
+
+                    <div className="grid-2">
+                      <div><label>Km le jour de l'arrivée</label><input type="number" inputMode="numeric" placeholder="ex: 12450" value={vehEditor.kmArrivee} onChange={e => setVehEditor({...vehEditor, kmArrivee: e.target.value})} /></div>
+                      <div><label>Date d'arrivée au CIS</label><input type="date" value={vehEditor.dateArrivee} onChange={e => setVehEditor({...vehEditor, dateArrivee: e.target.value})} /></div>
+                    </div>
+                  </div>
+                )}
+
+                {vehModalStep === 'equip' && (
+                  <div>
+                    <label>Pressions préconisées des pneumatiques</label>
+                    <div className="grid-2">
+                      <div><label>Pression Avant (AV)</label><input placeholder="ex: 4.5 bar" value={vehEditor.pressionAV} onChange={e => setVehEditor({...vehEditor, pressionAV: e.target.value})} /></div>
+                      <div><label>Pression Arrière (AR)</label><input placeholder="ex: 5.0 bar" value={vehEditor.pressionAR} onChange={e => setVehEditor({...vehEditor, pressionAR: e.target.value})} /></div>
+                    </div>
+
+                    <label style={{marginTop:'6px'}}>Équipements embarqués</label>
+                    <div className="checkbox-grid">
+                      <label className={`checkbox-tile ${vehEditor.hasAdBlue ? 'checked' : ''}`}>
+                        <input type="checkbox" checked={!!vehEditor.hasAdBlue} onChange={e => setVehEditor({...vehEditor, hasAdBlue: e.target.checked})} />
+                        <span>Réservoir AdBlue</span>
+                      </label>
+                      <label className={`checkbox-tile ${vehEditor.hasGroupe ? 'checked' : ''}`}>
+                        <input type="checkbox" checked={!!vehEditor.hasGroupe} onChange={e => setVehEditor({...vehEditor, hasGroupe: e.target.checked})} />
+                        <span>Motopompe / Groupe</span>
+                      </label>
+                      <label className={`checkbox-tile ${vehEditor.hasPurgeAir ? 'checked' : ''}`}>
+                        <input type="checkbox" checked={!!vehEditor.hasPurgeAir} onChange={e => setVehEditor({...vehEditor, hasPurgeAir: e.target.checked})} />
+                        <span>Purge bouteilles d'air</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {vehModalStep === 'controles' && (
+                  <div>
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'8px', marginBottom:'10px', flexWrap:'wrap'}}>
+                      <span style={{fontSize:'12px', color:'var(--text-sec)'}}>Coche uniquement les vérifications à afficher sur cet engin :</span>
+                      <div style={{display:'flex', gap:'6px'}}>
+                        <button type="button" className="btn-mini" onClick={() => setVehEditor({...vehEditor, controlesActifs: catalogueControles.map(c => c.key)})}>Tout cocher</button>
+                        <button type="button" className="btn-mini" onClick={() => setVehEditor({...vehEditor, controlesActifs: []})}>Tout décocher</button>
+                      </div>
+                    </div>
+                    <div className="checkbox-grid">
+                      {catalogueControles.map(c => {
+                        const isChecked = vehEditor.controlesActifs.includes(c.key);
+                        return (
+                          <label key={c.key} className={`checkbox-tile ${isChecked ? 'checked' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleVehControle(c.key)}
+                            />
+                            <span>{c.label} <small style={{color:'var(--text-sec)'}}>({c.frequence})</small></span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'8px', marginTop:'14px', paddingTop:'12px', borderTop:'1px solid var(--border)'}}>
+                  <div style={{display:'flex', gap:'6px'}}>
+                    {vehModalStep !== 'infos' && (
+                      <button type="button" className="btn-action" onClick={() => setVehModalStep(vehModalStep === 'controles' ? 'equip' : 'infos')}>← Précédent</button>
+                    )}
+                    {vehModalStep !== 'controles' && (
+                      <button type="button" className="btn-action info" onClick={() => setVehModalStep(vehModalStep === 'infos' ? 'equip' : 'controles')}>Suivant →</button>
+                    )}
+                  </div>
+                  <div style={{display:'flex', gap:'8px'}}>
+                    <button type="button" className="btn-action" onClick={() => setVehModalOpen(false)}>Annuler</button>
+                    <button type="button" className="btn-action ok" onClick={handleSaveVehicule}>
+                      {vehEditor.originalId ? '💾 Enregistrer' : '➕ Créer ce véhicule'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODALE AJOUTER UNE VÉRIFICATION AU PLANNING */}
+          {planModalOpen && isAdmin && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box">
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
+                  <h3 style={{margin: 0}}>➕ Planifier une vérification</h3>
+                  <button type="button" className="btn-mini" onClick={() => setPlanModalOpen(false)}>✕ Fermer</button>
+                </div>
+                <label>Date prévue</label>
+                <input type="date" value={newPlan.date} onChange={e => setNewPlan({...newPlan, date: e.target.value})} />
+                <label>Véhicule</label>
+                <select value={newPlan.vehicule} onChange={e => setNewPlan({...newPlan, vehicule: e.target.value})}>
+                  <option value="">-- Choisir un engin --</option>
+                  {flotte.filter(v => v.actif !== false).map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
+                </select>
+                <label>Agent</label>
+                <select value={newPlan.agent} onChange={e => setNewPlan({...newPlan, agent: e.target.value})}>
+                  <option value="">-- Choisir un agent --</option>
+                  {agents.filter(a => a.role !== 'chef_centre').map(a => <option key={a.id} value={a.nom}>{a.nom} ({a.email.toLowerCase() === ADMIN_EMAIL ? 'Responsable' : a.equipe})</option>)}
+                </select>
+                <label>Type de contrôle</label>
+                <select value={newPlan.typeControle} onChange={e => setNewPlan({...newPlan, typeControle: e.target.value})}>
+                  {(params.typesControle || ["Hebdomadaire", "Mensuel"]).map(tc => <option key={tc} value={tc}>{tc}</option>)}
+                </select>
+                <div style={{display:'flex', gap:'8px', justifyContent:'flex-end', marginTop:'8px'}}>
+                  <button type="button" className="btn-action" onClick={() => setPlanModalOpen(false)}>Annuler</button>
+                  <button type="button" className="btn-action primary" onClick={handleAddPlanModal}>➕ Ajouter au planning</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODALE AJOUTER UN TYPE DE CONTRÔLE */}
+          {typeModalOpen && isAdmin && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box">
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
+                  <h3 style={{margin: 0}}>➕ Nouveau type de contrôle</h3>
+                  <button type="button" className="btn-mini" onClick={() => setTypeModalOpen(false)}>✕ Fermer</button>
+                </div>
+                <label>Intitulé du type (ex: Semestriel, Retour intervention)</label>
+                <input placeholder="ex: Semestriel" value={newTypeCtrl} onChange={e => setNewTypeCtrl(e.target.value)} />
+                <div style={{display:'flex', gap:'8px', justifyContent:'flex-end', marginTop:'8px'}}>
+                  <button type="button" className="btn-action" onClick={() => setTypeModalOpen(false)}>Annuler</button>
+                  <button type="button" className="btn-action ok" onClick={handleAddTypeModal}>➕ Ajouter</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODALE AJOUTER UN POINT DE CONTRÔLE PERSONNALISÉ */}
+          {ctrlModalOpen && isAdmin && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box">
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px'}}>
+                  <h3 style={{margin: 0}}>➕ Nouveau point de contrôle</h3>
+                  <button type="button" className="btn-mini" onClick={() => setCtrlModalOpen(false)}>✕ Fermer</button>
+                </div>
+                <label>Nom de l'élément à vérifier</label>
+                <input placeholder="ex: Coffre lot de bord / Sangle treuil" value={newPersoCtrl.label} onChange={e => setNewPersoCtrl({...newPersoCtrl, label: e.target.value})} />
+                <label>Application sur les fiches</label>
+                <select value={newPersoCtrl.frequence} onChange={e => setNewPersoCtrl({...newPersoCtrl, frequence: e.target.value})}>
+                  <option value="Tous">Tous les contrôles (Hebdo + Mensuel)</option>
+                  <option value="Mensuel">Mensuel uniquement</option>
+                </select>
+                <p style={{fontSize:'11px', color:'var(--text-sec)', marginTop:'2px'}}>
+                  💡 Une fois créé, tu pourras le cocher dans l'onglet <strong>3. Contrôles</strong> de chaque véhicule.
+                </p>
+                <div style={{display:'flex', gap:'8px', justifyContent:'flex-end', marginTop:'8px'}}>
+                  <button type="button" className="btn-action" onClick={() => setCtrlModalOpen(false)}>Annuler</button>
+                  <button type="button" className="btn-action ok" onClick={handleAddPersoCtrlModal}>➕ Créer ce contrôle</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODALE REMPLACEMENT VÉHICULE SUR PLANNING */}
+          {replacePlanModal.open && isAdmin && (
+            <div className="modal-overlay no-print">
+              <div className="modal-box">
+                <h3 style={{marginTop: 0}}>🔄 Remplacer un véhicule sur le planning</h3>
+                <label>Véhicule actuellement planifié</label>
+                <select value={replacePlanModal.oldVehiculeId} onChange={e => setReplacePlanModal({...replacePlanModal, oldVehiculeId: e.target.value})}>
+                  <option value="">-- Choisir l'engin à remplacer --</option>
+                  {flotte.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
+                </select>
+                <label>Nouveau véhicule qui prend sa place</label>
+                <select value={replacePlanModal.newVehiculeId} onChange={e => setReplacePlanModal({...replacePlanModal, newVehiculeId: e.target.value})}>
+                  <option value="">-- Choisir le nouvel engin --</option>
+                  {flotte.filter(v => v.actif !== false).map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
+                </select>
+                <label>Basculer à partir du</label>
+                <input type="date" value={replacePlanModal.fromDate} onChange={e => setReplacePlanModal({...replacePlanModal, fromDate: e.target.value})} />
+                <label className="checkbox-tile" style={{marginBottom: '14px'}}>
+                  <input type="checkbox" checked={replacePlanModal.onlyUnfinished} onChange={e => setReplacePlanModal({...replacePlanModal, onlyUnfinished: e.target.checked})} />
+                  <span>Uniquement les contrôles non effectués (historique conservé)</span>
+                </label>
+                <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end'}}>
+                  <button type="button" className="btn-action" onClick={() => setReplacePlanModal({...replacePlanModal, open: false})}>Annuler</button>
+                  <button type="button" className="btn-action primary" onClick={handleApplyRemplacementPlanning}>Appliquer la bascule</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TOPBAR */}
+          <div className="topbar no-print">
             <div className="agent-badge">
               <div className="agent-avatar">{initials}</div>
               <div className="agent-info">
-                <div className="agent-name">{form.nom || user.email}</div>
-                <div className="agent-team">{form.equipe} • CIS RIEUMES</div>
+                <div className="agent-name">{currentProfile.nom}</div>
+                <div className="agent-team">{roleSubtitle} • CIS RIEUMES</div>
               </div>
             </div>
-            <button type="button" className="btn-logout-mini" onClick={() => auth.signOut()}>Quitter</button>
+            <div className="topbar-actions">
+              <button type="button" className="btn-mini" onClick={() => setShowPwdModal(true)}>🔑 MDP</button>
+              <button type="button" className="btn-mini" onClick={() => auth.signOut()}>Quitter</button>
+            </div>
           </div>
 
-          <div className="header">
-            <div className="logo-container"><img src="./logo.png" alt="Écusson" className="logo-img" /></div>
-            <div className="header-text"><h1>CIS <span>Rieumes</span></h1><p>Contrôle Opérationnel des Engins</p></div>
+          {/* HEADER */}
+          <div className="header no-print">
+            <div className="logo-container"><img src="./logo.png" alt="CIS Rieumes" className="logo-img" /></div>
+            <div className="header-text"><h1>CIS <span>Rieumes</span></h1><p>Suivi Opérationnel des Engins</p></div>
           </div>
 
-          <form onSubmit={handleSubmit}>
-            {/* 1. IDENTIFICATION & CHOIX TACTILE VÉHICULE */}
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title"><span className="card-title-bar"></span> 1. Sélection de l'Engin</h2>
-                <span className="badge-count">{form.vehicule || "En attente"}</span>
-              </div>
+          {/* NAVIGATION */}
+          <div className="nav-tabs no-print">
+            {isChefCentre ? (
+              <>
+                <button className={`nav-tab ${activeTab === 'parc' ? 'active' : ''}`} onClick={() => setActiveTab('parc')}>📊 Parc</button>
+                <button className={`nav-tab ${activeTab === 'historique' ? 'active' : ''}`} onClick={() => setActiveTab('historique')}>📋 Historique</button>
+              </>
+            ) : isAdmin ? (
+              <>
+                <button className={`nav-tab ${activeTab === 'parc' ? 'active' : ''}`} onClick={() => setActiveTab('parc')}>📊 Parc</button>
+                <button className={`nav-tab ${activeTab === 'verif' ? 'active' : ''}`} onClick={() => setActiveTab('verif')}>🚒 Vérif</button>
+                <button className={`nav-tab ${activeTab === 'planning' ? 'active' : ''}`} onClick={() => setActiveTab('planning')}>
+                  📅 Planning {planningSplit.nbActifsOuRetard > 0 && <span className="pill-badge">{planningSplit.nbActifsOuRetard}</span>}
+                </button>
+                <button className={`nav-tab ${activeTab === 'historique' ? 'active' : ''}`} onClick={() => setActiveTab('historique')}>📋 Historique</button>
+                <button className={`nav-tab ${activeTab === 'anomalies' ? 'active' : ''}`} onClick={() => setActiveTab('anomalies')}>
+                  🚨 Anomalies {nbAnomOuvertes > 0 && <span className="pill-badge">{nbAnomOuvertes}</span>}
+                </button>
+                <button className={`nav-tab ${activeTab === 'parametres' ? 'active' : ''}`} onClick={() => setActiveTab('parametres')}>⚙️ Paramètres</button>
+              </>
+            ) : (
+              <>
+                <button className={`nav-tab ${activeTab === 'verif' ? 'active' : ''}`} onClick={() => setActiveTab('verif')}>🚒 Vérif</button>
+                <button className={`nav-tab ${activeTab === 'parc' ? 'active' : ''}`} onClick={() => setActiveTab('parc')}>📊 Parc</button>
+                <button className={`nav-tab ${activeTab === 'planning' ? 'active' : ''}`} onClick={() => setActiveTab('planning')}>
+                  📅 Planning {planningSplit.nbActifsOuRetard > 0 && <span className="pill-badge">{planningSplit.nbActifsOuRetard}</span>}
+                </button>
+              </>
+            )}
+          </div>
 
-              <div className="form-group grid-2">
-                <div><label>Date de garde</label><input type="date" value={form.date} onChange={e => handleChange('date', e.target.value)} required /></div>
-                <div><label>Équipe</label>
-                  <select value={form.equipe} onChange={e => handleChange('equipe', e.target.value)}>
-                    <option>Équipe 1</option><option>Équipe 2</option><option>Équipe 3</option><option>Équipe 4</option><option>Hors Garde</option>
-                  </select>
+          {/* =================================================================
+              ONGLET TABLEAU DE BORD : ÉTAT DU PARC
+              ================================================================== */}
+          {activeTab === 'parc' && (
+            <div className="no-print">
+              <div className="kpi-strip">
+                <div className="kpi-box" style={{borderBottom:'3px solid var(--ok)'}}>
+                  <span className="kpi-num" style={{color:'#4ade80'}}>{etatParc.nbOk}</span>
+                  <span className="kpi-lbl">Opérationnels</span>
+                </div>
+                <div className="kpi-box" style={{borderBottom:'3px solid var(--warn)'}}>
+                  <span className="kpi-num" style={{color:'#fbbf24'}}>{etatParc.nbWarn}</span>
+                  <span className="kpi-lbl">À vérifier / Surveiller</span>
+                </div>
+                <div className="kpi-box" style={{borderBottom:'3px solid var(--err)'}}>
+                  <span className="kpi-num" style={{color:'#f87171'}}>{etatParc.nbErr}</span>
+                  <span className="kpi-lbl">Anomalie / Retard</span>
+                </div>
+                <div className="kpi-box" style={{borderBottom:'3px solid var(--gray)'}}>
+                  <span className="kpi-num" style={{color:'#d1d5db'}}>{etatParc.nbAbsent}</span>
+                  <span className="kpi-lbl">Absents / Indispo</span>
                 </div>
               </div>
 
-              <div className="form-group">
-                <label>Agent contrôleur</label>
-                <select value={form.nom} onChange={e => handleChange('nom', e.target.value)} required>
-                  <option value="">-- Sélectionner l'agent --</option>
-                  <option value="Adj Basque Laurent">Adj Basque Laurent</option>
-                  <option value="Cpl Lausse Mikaël">Cpl Lausse Mikaël</option>
-                  <option value="Sap Gonzales Bruno">Sap Gonzales Bruno</option>
-                  <option value="Sap Foltran Fréderic">Sap Foltran Fréderic</option>
-                  <option value="Adj Lalinec Davy">Adj Lalinec Davy</option>
-                </select>
+              <div className="parc-grid">
+                {etatParc.cards.map(c => {
+                  const pastilleCT = getPastilleCT(c.vehicule);
+                  return (
+                    <div key={c.vehicule.id} className={`parc-card st-${c.statusCode}`}>
+                      <div className="parc-card-head">
+                        <div className="parc-card-id">
+                          <VehiculeIcon type={c.vehicule.svg} />
+                          <div>
+                            <strong style={{fontSize:'15px', display:'block'}}>{c.vehicule.id}</strong>
+                            <span style={{fontSize:'11px', color:'var(--text-sec)'}}>
+                              {c.vehicule.desc}{c.vehicule.immat ? ` • ${c.vehicule.immat}` : ''}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={`st-pill ${c.pillClass}`}>{c.statusLabel}</span>
+                      </div>
+
+                      <div className="parc-meta">
+                        <div className="parc-meta-row">
+                          <span className="parc-meta-lbl">Dernière vérif :</span>
+                          <strong>{c.derniereVerif ? `${formatDateFr(c.derniereVerif.date)} (${c.derniereVerif.typeControle})` : "Aucune"}</strong>
+                        </div>
+                        <div className="parc-meta-row">
+                          <span className="parc-meta-lbl">Compteur :</span>
+                          <strong>
+                            {c.derniereVerif && c.derniereVerif.estAbsent
+                              ? `Absent (${c.derniereVerif.motifAbsence || "N/R"})`
+                              : c.derniereVerif && c.derniereVerif.kilometrage
+                              ? `${c.derniereVerif.kilometrage} km${c.derniereVerif.heuresMoteur ? ` / ${c.derniereVerif.heuresMoteur} h` : ''}`
+                              : c.vehicule.kmArrivee ? `Arrivée : ${c.vehicule.kmArrivee} km` : "-"}
+                          </strong>
+                        </div>
+                        <div className="parc-meta-row">
+                          <span className="parc-meta-lbl">Prochaine vérif :</span>
+                          <strong>
+                            {c.prochainePlan
+                              ? `${formatDateFr(c.prochainePlan.date)}${c.equipeProchaine ? ` (${c.equipeProchaine})` : ''}`
+                              : "Non planifiée"}
+                          </strong>
+                        </div>
+                        {pastilleCT && (
+                          <div className="parc-meta-row">
+                            <span className="parc-meta-lbl">
+                              CT{c.vehicule.ctPollutionAnnuel ? ' (alternance pollution)' : ''} :
+                            </span>
+                            <span className={`st-pill ${pastilleCT.cls}`}>{pastilleCT.label}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {c.anomOuvertes.length > 0 && (
+                        <div className="parc-anom-box">
+                          🚨 {c.anomOuvertes.length} anomalie(s) ouverte(s) : {c.anomOuvertes[0].observations}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================
+              ONGLET VÉRIF
+              ================================================================== */}
+          {activeTab === 'verif' && !isChefCentre && (
+            <div className="no-print">
+              {form.id && (
+                <div className="summary-bar summary-warn">
+                  <span>✏️ Mode correction de fiche ({form.vehicule} du {formatDateFr(form.date)})</span>
+                  <button type="button" className="btn-mini" onClick={() => { setForm({ ...emptyForm, nom: currentProfile.nom, equipe: isAdmin ? prochaineEquipePrevue : currentProfile.equipe }); setShowManualGrid(false); }}>Annuler</button>
+                </div>
+              )}
+
+              {isAdmin && !form.id && (
+                <div className="card">
+                  <div className="card-header">
+                    <h2 className="card-title"><span className="card-title-bar"></span> Responsable : Choisir une équipe</h2>
+                    <span className="badge-count">{isModeLibreAdmin ? "🔓 Mode Libre" : `🔒 Planning ${form.equipe}`}</span>
+                  </div>
+                  <div className="seg-toggle">
+                    {["Équipe 1", "Équipe 2", "Équipe 3", "Équipe 4", "Hors Garde"].map(eq => (
+                      <button key={eq} type="button" className={`seg-btn ${form.equipe === eq ? (eq === 'Hors Garde' ? 'active-amber' : 'active-red') : ''}`}
+                        onClick={() => handleEquipeChange(eq)}>
+                        {eq} {prochaineEquipePrevue === eq && eq !== 'Hors Garde' ? '⭐' : ''}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!isModeLibreAdmin && !form.id && prochainControleInfo && (
+                <div className={`next-check-banner ${prochainControleInfo.etat.code === 'en_retard' ? 'err' : prochainControleInfo.etat.code === 'a_faire' ? 'warn' : ''}`}>
+                  <div>
+                    <span className="next-check-title">📅 Prochain contrôle ({form.equipe}) : le {formatDateFr(prochainControleInfo.date)}</span>
+                    <span className="next-check-sub">{prochainControleInfo.vehicules}</span>
+                  </div>
+                  <span className={`st-pill ${prochainControleInfo.etat.pillClass}`}>{prochainControleInfo.etat.label}</span>
+                </div>
+              )}
+
+              {!isModeLibreAdmin && !form.id && (
+                <div className="card card-highlight">
+                  <div className="card-header">
+                    <h2 className="card-title"><span className="card-title-bar"></span> Planning — {form.equipe}</h2>
+                    <span className="badge-count">{missionsAffichees.length} prévu(s)</span>
+                  </div>
+                  {missionsAffichees.length === 0 ? (
+                    <div style={{fontSize:'13px', color:'#4ade80', fontWeight:600, padding:'6px 0'}}>
+                      ✅ Aucune vérification en attente pour {form.equipe} !
+                    </div>
+                  ) : (
+                    <div className="presel-grid">
+                      {missionsAffichees.map(m => {
+                        const etat = getEtatTemporelPlanning(m.date);
+                        return (
+                          <div key={m.id} className={`presel-card ${etat.code} ${selectedMissionId === m.id ? 'selected' : ''}`}
+                            onClick={() => selectMission(m)}>
+                            <div>
+                              <strong style={{fontSize:'15px', display:'block'}}>{m.vehicule}</strong>
+                              <span style={{fontSize:'12px', color:'var(--accent-amber)', fontWeight:700}}>{m.typeControle}</span>
+                              <span style={{fontSize:'11px', color:'var(--text-sec)', display:'block'}}>Prévu le {formatDateFr(m.date)} • {m.agent}</span>
+                            </div>
+                            <span className={`st-pill ${etat.pillClass}`}>{etat.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {!showManualGrid && (
+                    <div style={{marginTop:'8px', textAlign:'right'}}>
+                      <button type="button" className="btn-unlock-link" onClick={() => { setShowManualGrid(true); setSelectedMissionId(null); setTypeLocked(false); }}>
+                        ➕ Contrôler un autre engin (hors planning)
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitVerif}>
+                {selectedMissionId && form.vehicule && (
+                  <div className="prefill-banner">
+                    <div>
+                      <strong>📌 Fiche pré-remplie automatiquement</strong>
+                      <span>Engin : <b>{form.vehicule}</b> • Contrôle : <b>{form.typeControle}</b> (verrouillé)</span>
+                    </div>
+                    <span className="st-pill st-info">Prêt à saisir</span>
+                  </div>
+                )}
+
+                <div className="card">
+                  <div className="card-header">
+                    <h2 className="card-title"><span className="card-title-bar"></span> 1. Identification & Engin</h2>
+                    <span className="badge-count">{form.vehicule || "En attente"}</span>
+                  </div>
+
+                  <div className="grid-2">
+                    <div><label>Date</label><input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} required /></div>
+                    <div>
+                      <label>Agent contrôleur {(!isAdmin) && "(verrouillé)"}</label>
+                      <input type="text" value={form.nom} disabled={!isAdmin} onChange={e => setForm({...form, nom: e.target.value})} required />
+                    </div>
+                  </div>
+
+                  {(isModeLibreAdmin || showManualGrid || missionsAffichees.length === 0 || form.id) && (
+                    <>
+                      <label>Choisir un engin</label>
+                      <div className="vehicule-grid">
+                        {flotte.filter(v => v.actif !== false).map(v => (
+                          <div key={v.id} className={`vehicule-tile ${v.cat || 'cat-div'} ${form.vehicule === v.id ? 'active' : ''}`}
+                            onClick={() => { setForm({...form, vehicule: v.id, estAbsent: false}); setSelectedMissionId(null); }}>
+                            <VehiculeIcon type={v.svg} />
+                            <div><span className="v-name">{v.id}</span><span className="v-type">{v.desc}</span></div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  <label>Type de vérification</label>
+                  {typeLocked ? (
+                    <div className="locked-type-box">
+                      <span className="locked-type-val">🔒 {form.typeControle} <span style={{fontSize:'11px', color:'var(--text-sec)', fontWeight:500}}>(verrouillé selon planning)</span></span>
+                      <button type="button" className="btn-unlock-link" onClick={() => {
+                        if (confirm("Déverrouiller le type de contrôle ? À n'utiliser qu'en cas de force majeure.")) setTypeLocked(false);
+                      }}>🔓 Déverrouiller (cas exceptionnel)</button>
+                    </div>
+                  ) : (
+                    <div className="seg-toggle">
+                      {(params.typesControle || ["Hebdomadaire", "Mensuel"]).map(tc => (
+                        <button key={tc} type="button" className={`seg-btn ${form.typeControle === tc ? (tc === 'Mensuel' ? 'active-amber' : 'active-red') : ''}`}
+                          onClick={() => setForm({...form, typeControle: tc})}>
+                          {tc}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {form.vehicule && (
+                  <div className="card">
+                    <div className="card-header"><h2 className="card-title"><span className="card-title-bar"></span> 2. Présence ({form.vehicule})</h2></div>
+                    <div className="seg-toggle" style={{marginBottom: form.estAbsent ? '12px' : 0}}>
+                      <button type="button" className={`seg-btn ${!form.estAbsent ? 'active-present' : ''}`} onClick={() => setForm({...form, estAbsent: false})}>Présent en remise</button>
+                      <button type="button" className={`seg-btn ${form.estAbsent ? 'active-absent' : ''}`} onClick={() => setForm({...form, estAbsent: true})}>Absent / Indispo</button>
+                    </div>
+                    {form.estAbsent && (
+                      <div><label>Motif / Localisation</label><input type="text" placeholder="Ex: Atelier SDIS, prêt CIS..." value={form.motifAbsence} onChange={e => setForm({...form, motifAbsence: e.target.value})} required /></div>
+                    )}
+                  </div>
+                )}
+
+                {form.vehicule && !form.estAbsent && (
+                  <>
+                    <div className={`summary-bar ${nbErr > 0 ? 'summary-err' : nbWarn > 0 ? 'summary-warn' : 'summary-ok'}`}>
+                      <span>{nbErr > 0 ? `🚨 ${nbErr} anomalie(s)` : nbWarn > 0 ? `⚠️ ${nbWarn} point(s) à surveiller` : `🟢 ${form.vehicule} : Apte au départ`}</span>
+                      <span>{activeChecks.length} pts</span>
+                    </div>
+
+                    <div className="card">
+                      <div className="card-header"><h2 className="card-title"><span className="card-title-bar"></span> 3. Compteurs</h2></div>
+                      <div className="grid-2">
+                        <div><label>Kilométrage (Km)</label><input type="number" inputMode="numeric" placeholder="Ex: 45200" value={form.kilometrage} onChange={e => setForm({...form, kilometrage: e.target.value})} required /></div>
+                        <div><label>Heures Moteur (h)</label><input type="number" inputMode="numeric" placeholder="Optionnel" value={form.heuresMoteur} onChange={e => setForm({...form, heuresMoteur: e.target.value})} /></div>
+                      </div>
+                    </div>
+
+                    <div className="card">
+                      <div className="card-header">
+                        <h2 className="card-title"><span className="card-title-bar"></span> 4. Contrôles de l'engin ({form.typeControle})</h2>
+                        <span className="badge-count">{controlesVehiculeSelectionne.length} point(s)</span>
+                      </div>
+
+                      {controlesVehiculeSelectionne.map(c => {
+                        let opts = OPTIONS_STANDARD;
+                        let titleText = c.label;
+                        if (c.key === 'eclairage' || c.key === 'avertisseurs') {
+                          opts = [{value:"Conforme",label:"✅ Conforme",tone:"ok"},{value:"Non Conforme",label:"❌ Non Conforme",tone:"err"}];
+                        } else if (c.key === 'adBlue') {
+                          titleText = "AdBlue — Appoint si en dessous de la moitié (< 1/2)";
+                          opts = [{value:"Conforme",label:"✅ Conforme (≥ 1/2)",tone:"ok"},{value:"Appoint fait",label:"💧 Appoint fait (< 1/2)",tone:"info"},{value:"À surveiller",label:"⚠️ À surveiller",tone:"warn"},{value:"Non Conforme",label:"❌ Non Conforme",tone:"err"}];
+                        } else if (c.key === 'carburantGroupe') {
+                          opts = [{value:"Conforme",label:"✅ Conforme",tone:"ok"},{value:"Appoint fait",label:"💧 Appoint fait",tone:"info"}];
+                        } else if (c.key === 'directionAssistee') {
+                          opts = [...OPTIONS_STANDARD, {value:"Non Concerné",label:"➖ Non Concerné",tone:"neutral"}];
+                        } else if (c.key === 'essuieGlaces') {
+                          opts = [{value:"Conforme",label:"✅ Conforme",tone:"ok"},{value:"À surveiller",label:"⚠️ À surveiller",tone:"warn"},{value:"Non Conforme",label:"❌ Non Conforme",tone:"err"}];
+                        } else if (c.key === 'pressionPneus') {
+                          const pInfo = (selectedVehObj.pressionAV || selectedVehObj.pressionAR)
+                            ? ` (AV : ${selectedVehObj.pressionAV || "N/R"} | AR : ${selectedVehObj.pressionAR || "N/R"})`
+                            : "";
+                          titleText = `${c.label}${pInfo}`;
+                          opts = [{value:"Conforme",label:"✅ Conforme",tone:"ok"},{value:"Appoint fait",label:"💧 Appoint fait",tone:"info"},{value:"À surveiller",label:"⚠️ À surveiller",tone:"warn"}];
+                        } else if (c.key === 'purgeAir') {
+                          opts = [{value:"Conforme",label:"✅ Conforme",tone:"ok"},{value:"Non Conforme",label:"❌ Non Conforme",tone:"err"}];
+                        }
+
+                        return (
+                          <CheckItemPills
+                            key={c.key}
+                            title={titleText}
+                            value={getValeurControle(c.key)}
+                            options={opts}
+                            onChange={v => setValeurControle(c.key, v)}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div className={`card ${nbErr > 0 ? 'card-alert-err' : ''}`}>
+                      <div className="card-header">
+                        <h2 className="card-title"><span className="card-title-bar"></span> Observations & Avaries</h2>
+                        <span className={`badge-count ${nbErr > 0 ? 'badge-err' : ''}`}>{nbErr > 0 ? 'Obligatoire' : 'Optionnel'}</span>
+                      </div>
+                      <textarea rows="3" className={nbErr > 0 ? 'textarea-required' : ''} placeholder="Laisser vide si R.A.S — Préciser uniquement en cas de défaut." value={form.observations} onChange={e => setForm({...form, observations: e.target.value})} required={nbErr > 0}></textarea>
+                    </div>
+                  </>
+                )}
+
+                <button type="submit" className="btn-submit" disabled={saving || !form.vehicule}>
+                  {saving ? '⏳ Enregistrement...' : form.id ? `Enregistrer la correction (${form.vehicule})` : form.vehicule ? `Valider la fiche (${form.vehicule})` : 'Sélectionner un engin ci-dessus'}
+                </button>
+              </form>
+
+              {mesVerifsRecentes.length > 0 && !form.id && (
+                <div className="card" style={{marginTop: '16px'}}>
+                  <div className="card-header"><h2 className="card-title"><span className="card-title-bar"></span> Mes fiches récentes (correction 24h)</h2></div>
+                  {mesVerifsRecentes.map(v => (
+                    <div key={v.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 0', borderBottom:'1px solid var(--border)'}}>
+                      <div><strong>{v.vehicule}</strong> <span style={{fontSize:'12px', color:'var(--text-sec)'}}>• {formatDateFr(v.date)} ({v.typeControle})</span></div>
+                      <button type="button" className="btn-mini" onClick={() => startEditVerif(v)}>✏️ Modifier</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* =================================================================
+              ONGLET PLANNING
+              ================================================================== */}
+          {activeTab === 'planning' && !isChefCentre && (
+            <div className="no-print">
+              <div className="card card-highlight">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> 🚒 Garde en cours & Retards</h2>
+                  <div style={{display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap'}}>
+                    {isAdmin && (
+                      <>
+                        <button type="button" className="btn-action primary" onClick={() => setPlanModalOpen(true)}>
+                          ➕ Planifier une vérification
+                        </button>
+                        <button type="button" className="btn-action info" onClick={() => setReplacePlanModal({ open: true, oldVehiculeId: '', newVehiculeId: flotte.find(v => v.actif !== false)?.id || '', fromDate: new Date().toISOString().split('T')[0], onlyUnfinished: true })}>
+                          🔄 Remplacer un véhicule
+                        </button>
+                      </>
+                    )}
+                    <span className="badge-count">{planningSplit.enCours.length} ligne(s)</span>
+                  </div>
+                </div>
+                <div className="grid-2" style={{marginBottom:'10px'}}>
+                  <input type="text" placeholder="🔍 Filtrer par agent..." value={planFilterAgent} onChange={e => setPlanFilterAgent(e.target.value)} />
+                  <select value={planFilterEquipe} onChange={e => setPlanFilterEquipe(e.target.value)}>
+                    <option value="">Toutes les équipes</option>
+                    <option value="Équipe 1">Équipe 1</option>
+                    <option value="Équipe 2">Équipe 2</option>
+                    <option value="Équipe 3">Équipe 3</option>
+                    <option value="Équipe 4">Équipe 4</option>
+                  </select>
+                </div>
+                {planningSplit.enCours.length === 0 ? (
+                  <p style={{color:'#4ade80', fontWeight:700, fontSize:'14px'}}>✅ Toutes les vérifications de la semaine sont faites !</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table>
+                      <thead><tr><th>Date prévue</th><th>Engin</th><th>Type</th><th>Agent</th><th>État</th><th>Action</th></tr></thead>
+                      <tbody>
+                        {planningSplit.enCours.map(p => {
+                          const etat = getEtatTemporelPlanning(p.date);
+                          return (
+                            <tr key={p.id}>
+                              <td>{formatDateFr(p.date)}</td>
+                              <td><strong>{p.vehicule}</strong></td>
+                              <td>{p.typeControle}</td>
+                              <td>{p.agent}</td>
+                              <td><span className={`st-pill ${etat.pillClass}`}>{etat.label}</span></td>
+                              <td style={{whiteSpace:'nowrap'}}>
+                                <button type="button" className="btn-action primary" style={{padding:'5px 9px', fontSize:'11px', marginRight:'4px'}}
+                                  onClick={() => { selectMission(p); setActiveTab('verif'); }}>
+                                  🚒 Contrôler
+                                </button>
+                                {isAdmin && (
+                                  <button type="button" className="btn-mini" onClick={() => { if(confirm("Supprimer cette ligne ?")) db.ref('planning/' + p.id).remove(); }}>🗑️</button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
-              <label>Toucher l'engin à vérifier</label>
-              <div className="vehicule-grid">
-                {FLOTTE_ENGINS.map(v => (
-                  <div
-                    key={v.id}
-                    className={`vehicule-tile ${v.cat} ${form.vehicule === v.id ? 'active' : ''}`}
-                    onClick={() => { handleChange('vehicule', v.id); handleChange('estAbsent', false); }}
-                  >
-                    <VehiculeIcon type={v.svg} />
-                    <div className="v-info">
-                      <span className="v-name">{v.id}</span>
-                      <span className="v-type">{v.desc}</span>
+              <div className="card">
+                <div className="card-header" style={{cursor:'pointer', marginBottom: showArchivePlan ? '14px' : 0, borderBottom: showArchivePlan ? '1px solid var(--border)' : 'none', paddingBottom: showArchivePlan ? '10px' : 0}}
+                  onClick={() => setShowArchivePlan(!showArchivePlan)}>
+                  <h2 className="card-title"><span className="card-title-bar" style={{background:'var(--ok)'}}></span> ✅ Dernières vérifications réalisées (Archivées)</h2>
+                  <span className="badge-count">{planningSplit.archives.length} faites • {showArchivePlan ? '▲ Masquer' : '▼ Afficher'}</span>
+                </div>
+                {showArchivePlan && (
+                  <div className="table-wrap">
+                    <table>
+                      <thead><tr><th>Date prévue</th><th>Engin</th><th>Type</th><th>Agent</th><th>Résultat</th></tr></thead>
+                      <tbody>
+                        {planningSplit.archives.slice(0, 40).map(p => (
+                          <tr key={p.id}>
+                            <td>{formatDateFr(p.date)}</td>
+                            <td><strong>{p.vehicule}</strong></td>
+                            <td>{p.typeControle}</td>
+                            <td>{p.realisePar || p.agent}</td>
+                            <td><span className={`st-pill st-${p.statut}`}>{p.statut === 'conforme' ? 'Fait' : p.statut === 'non_conforme' ? 'Anomalie' : p.statut === 'surveiller' ? 'À surveiller' : 'Absent'}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div className="card">
+                <div className="card-header" style={{cursor:'pointer', marginBottom: showFuturePlan ? '14px' : 0, borderBottom: showFuturePlan ? '1px solid var(--border)' : 'none', paddingBottom: showFuturePlan ? '10px' : 0}}
+                  onClick={() => setShowFuturePlan(!showFuturePlan)}>
+                  <h2 className="card-title"><span className="card-title-bar" style={{background:'var(--info)'}}></span> 📆 Planning à venir (semaines suivantes)</h2>
+                  <span className="badge-count">{planningSplit.aVenir.length} prévues • {showFuturePlan ? '▲ Masquer' : '▼ Afficher'}</span>
+                </div>
+                {showFuturePlan && (
+                  <div className="table-wrap">
+                    <table>
+                      <thead><tr><th>Date</th><th>Engin</th><th>Type</th><th>Agent</th><th>État</th>{isAdmin && <th>Action</th>}</tr></thead>
+                      <tbody>
+                        {planningSplit.aVenir.map(p => {
+                          const etat = getEtatTemporelPlanning(p.date);
+                          return (
+                            <tr key={p.id}>
+                              <td>{formatDateFr(p.date)}</td>
+                              <td><strong>{p.vehicule}</strong></td>
+                              <td>{p.typeControle}</td>
+                              <td>{p.agent}</td>
+                              <td><span className={`st-pill ${etat.pillClass}`}>{etat.label}</span></td>
+                              {isAdmin && <td><button type="button" className="btn-mini" onClick={() => { if(confirm("Supprimer ?")) db.ref('planning/' + p.id).remove(); }}>🗑️</button></td>}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================
+              ONGLET HISTORIQUE
+              ================================================================== */}
+          {activeTab === 'historique' && canViewHistorique && (
+            <>
+              <div className="card no-print">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> Historique détaillé ({filteredHist.length} fiches)</h2>
+                  <div style={{display:'flex', gap:'6px', flexWrap:'wrap'}}>
+                    <button type="button" className="btn-action" onClick={() => toggleAllHistDetails(true)}>👁️ Tout déplier</button>
+                    <button type="button" className="btn-action" onClick={() => toggleAllHistDetails(false)}>🙈 Tout replier</button>
+                    <button type="button" className="btn-action primary" onClick={() => window.print()}>🖨️ Imprimer / PDF A4</button>
+                  </div>
+                </div>
+                <div className="grid-3">
+                  <div>
+                    <label>Véhicule</label>
+                    <select value={histVehicule} onChange={e => setHistVehicule(e.target.value)}>
+                      <option value="">Tous les véhicules</option>
+                      {flotte.map(v => <option key={v.id} value={v.id}>{v.id}</option>)}
+                    </select>
+                  </div>
+                  <div><label>Du</label><input type="date" value={histDebut} onChange={e => setHistDebut(e.target.value)} /></div>
+                  <div><label>Au</label><input type="date" value={histFin} onChange={e => setHistFin(e.target.value)} /></div>
+                </div>
+
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Date</th><th>Engin</th><th>Type</th><th>Agent</th><th>Km / H</th><th>Résultat</th><th>Observations</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {filteredHist.map(v => {
+                        const isOpen = !!expandedHistIds[v.id];
+                        return (
+                          <React.Fragment key={v.id}>
+                            <tr>
+                              <td>{formatDateFr(v.date)}</td>
+                              <td><strong>{v.vehicule}</strong></td>
+                              <td>{v.typeControle}</td>
+                              <td>{v.nom}</td>
+                              <td>{v.kilometrage ? `${v.kilometrage} km` : '-'}{v.heuresMoteur ? ` / ${v.heuresMoteur} h` : ''}</td>
+                              <td><span className={`st-pill st-${v.resultat || 'conforme'}`}>{v.resultat || 'conforme'}</span></td>
+                              <td style={{maxWidth:'220px'}}>{v.observations || (v.estAbsent ? v.motifAbsence : 'RAS')}</td>
+                              <td style={{whiteSpace:'nowrap'}}>
+                                <button type="button" className="btn-mini" style={{marginRight:'4px'}} onClick={() => toggleHistDetail(v.id)}>
+                                  {isOpen ? '▲ Masquer' : '👁️ Détail'}
+                                </button>
+                                {isAdmin && (
+                                  <button type="button" className="btn-mini" onClick={() => startEditVerif(v)}>✏️</button>
+                                )}
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr>
+                                <td colSpan="8" style={{padding:'6px 8px', background:'rgba(0,0,0,0.2)'}}>
+                                  <div className="detail-box">
+                                    {v.estAbsent ? (
+                                      <div style={{fontSize:'13px', color:'#fbbf24'}}><strong>Engin absent / indisponible :</strong> {v.motifAbsence || "Motif non précisé"}</div>
+                                    ) : (
+                                      <div className="detail-grid">
+                                        {catalogueControles.map(c => {
+                                          const rawVal = c.key.startsWith("perso_") ? (v.controlesCustom && v.controlesCustom[c.key]) : v[c.key];
+                                          if (!rawVal) return null;
+                                          const val = normaliserValeurControle(rawVal);
+                                          const tone = getToneForValue(val);
+                                          return (
+                                            <div key={c.key} className="detail-item">
+                                              <span className="detail-label">{c.label}</span>
+                                              <span className="detail-val"><span className={`st-pill st-${tone}`}>{val}</span></span>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="print-only">
+                <div className="print-header">
+                  <img src={params.logoSdis || "./SDIS31.png"} alt="SDIS 31" />
+                  <div className="print-title">
+                    <h2>Historique Détaillé des Vérifications Engins</h2>
+                    <p>CIS Rieumes — SDIS 31 • Véhicule : <strong>{histVehicule || "Toute la flotte"}</strong> • Période du {formatDateFr(histDebut)} au {formatDateFr(histFin)}</p>
+                  </div>
+                  <img src="./logo.png" alt="CIS Rieumes" />
+                </div>
+
+                <div className="print-section-title">Récapitulatif par engin</div>
+                <table className="print-table">
+                  <thead>
+                    <tr>
+                      <th>Engin</th><th>Affectation</th><th>Nb fiches</th><th>Dernière vérif</th><th>Dernier km</th><th>Non Conforme</th><th>À surveiller</th><th>Absents</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recapParEngin.map(r => (
+                      <tr key={r.vehicule}>
+                        <td><strong>{r.vehicule}</strong></td>
+                        <td>{r.desc || "-"}</td>
+                        <td>{r.nbFiches}</td>
+                        <td>{r.derniereDate}</td>
+                        <td>{r.dernierKm}</td>
+                        <td className={r.nbAnom > 0 ? 'print-err' : ''}>{r.nbAnom}</td>
+                        <td className={r.nbSurv > 0 ? 'print-warn' : ''}>{r.nbSurv}</td>
+                        <td>{r.nbAbs}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="print-section-title">Détail des vérifications</div>
+                <table className="print-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th><th>Engin / Type</th><th>Agent</th><th>Km / H</th><th>Huile</th><th>LDR</th><th>AdBlue</th><th>Écl. / Av.</th><th>Mensuel / Spécifiques</th><th>Observations</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredHist.map(v => {
+                      const mensuelDetails = [
+                        v.carburantGroupe ? `Carb.Grp: ${normaliserValeurControle(v.carburantGroupe)}` : "",
+                        v.laveGlace ? `LG: ${normaliserValeurControle(v.laveGlace)}` : "",
+                        v.directionAssistee ? `DA: ${normaliserValeurControle(v.directionAssistee)}` : "",
+                        v.essuieGlaces ? `EG: ${normaliserValeurControle(v.essuieGlaces)}` : "",
+                        v.pressionPneus ? `Pneus: ${normaliserValeurControle(v.pressionPneus)}` : "",
+                        v.purgeAir ? `Purge: ${normaliserValeurControle(v.purgeAir)}` : "",
+                        v.huileGroupe ? `H.Grp: ${normaliserValeurControle(v.huileGroupe)}` : ""
+                      ].filter(Boolean).join(" | ");
+                      const cls = (val) => { const t = getToneForValue(val); return t === 'err' ? 'print-err' : t === 'warn' ? 'print-warn' : ''; };
+                      const hNorm = normaliserValeurControle(v.huileMoteur);
+                      const ldrNorm = normaliserValeurControle(v.liquideRefroidissement);
+                      const adbNorm = normaliserValeurControle(v.adBlue);
+                      const eclNorm = normaliserValeurControle(v.eclairage);
+                      const avNorm = normaliserValeurControle(v.avertisseurs);
+                      return (
+                        <tr key={v.id}>
+                          <td>{formatDateFr(v.date)}</td>
+                          <td><strong>{v.vehicule}</strong><br/>{v.typeControle}</td>
+                          <td>{v.nom}</td>
+                          <td>{v.estAbsent ? "ABSENT" : `${v.kilometrage || '-'}${v.heuresMoteur ? ` / ${v.heuresMoteur}h` : ''}`}</td>
+                          <td className={cls(hNorm)}>{hNorm || '-'}</td>
+                          <td className={cls(ldrNorm)}>{ldrNorm || '-'}</td>
+                          <td className={cls(adbNorm)}>{adbNorm || '-'}</td>
+                          <td><span className={cls(eclNorm)}>{eclNorm || '-'}</span> / <span className={cls(avNorm)}>{avNorm || '-'}</span></td>
+                          <td>{v.estAbsent ? (v.motifAbsence || "Absent") : (mensuelDetails || "-")}</td>
+                          <td>{v.observations || "RAS"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <div className="print-footer">
+                  <div>Document officiel CIS Rieumes • Édité le {new Date().toLocaleDateString('fr-FR')} — {filteredHist.length} fiche(s)</div>
+                  <div className="print-sign-box">
+                    <div style={{fontSize:'9px', textTransform:'uppercase', color:'#666', marginBottom:'3px'}}>Visa & Signature — Responsable Véhicules</div>
+                    <div style={{whiteSpace:'pre-line', fontWeight:800, fontSize:'11px'}}>{params.signatureSdis}</div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* =================================================================
+              ONGLET ANOMALIES
+              ================================================================== */}
+          {activeTab === 'anomalies' && isAdmin && (
+            <div className="no-print">
+              <div className="card">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> Suivi des Anomalies & Atelier SDIS</h2>
+                  <span className="badge-count">{anomalies.length} fiche(s)</span>
+                </div>
+                {anomalies.length === 0 && <p style={{color:'var(--text-sec)'}}>Aucune anomalie enregistrée.</p>}
+                {anomalies.map(a => (
+                  <div key={a.id} className="check-block" style={{borderLeftColor: a.statut === 'cloturee' ? 'var(--ok)' : a.statut === 'prise_en_compte' ? 'var(--info)' : 'var(--err)'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'8px', marginBottom:'8px'}}>
+                      <div><strong style={{fontSize:'15px'}}>{a.vehicule}</strong> • <span style={{fontSize:'12px', color:'var(--text-sec)'}}>{formatDateFr(a.date)} par {a.agent}</span></div>
+                      <span className={`st-pill st-${a.statut === 'cloturee' ? 'conforme' : a.statut === 'prise_en_compte' ? 'prise_en_compte' : 'non_conforme'}`}>
+                        {a.statut === 'cloturee' ? 'Clôturée' : a.statut === 'prise_en_compte' ? 'Prise en compte' : 'Ouverte'}
+                      </span>
+                    </div>
+                    <p style={{margin:'0 0 10px 0', fontSize:'13px', color:'#e5e7eb'}}>{a.observations}</p>
+                    <div style={{display:'flex', flexWrap:'wrap', gap:'6px'}}>
+                      <button type="button" className="btn-action info" onClick={() => copyAnomalieMail(a)}>📋 Copier mail atelier</button>
+                      <button type="button" className="btn-action" onClick={() => openMailClient(a)}>✉️ Ouvrir ma messagerie</button>
+                      <button type="button" className="btn-action warn" onClick={() => sendTestMailAnomalie(a)}>🧪 Test sur mon mail</button>
+                      {a.statut === 'ouverte' && (
+                        <button type="button" className="btn-action primary" onClick={() => updateAnomalieStatut(a, 'prise_en_compte')}>✅ Marquer prise en compte</button>
+                      )}
+                      {a.statut !== 'cloturee' && (
+                        <button type="button" className="btn-action ok" onClick={() => updateAnomalieStatut(a, 'cloturee')}>🔒 Clôturer</button>
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
-
-              <label>Type de vérification</label>
-              <div className="seg-toggle">
-                <button type="button" className={`seg-btn ${form.typeControle === 'Hebdomadaire' ? 'active-red' : ''}`} onClick={() => handleChange('typeControle', 'Hebdomadaire')}>
-                  Hebdomadaire
-                </button>
-                <button type="button" className={`seg-btn ${form.typeControle === 'Mensuel' ? 'active-amber' : ''}`} onClick={() => handleChange('typeControle', 'Mensuel')}>
-                  Mensuel
-                </button>
-              </div>
             </div>
+          )}
 
-            {/* 2. STATUT PRÉSENCE */}
-            {form.vehicule !== '' && (
+          {/* =================================================================
+              ONGLET PARAMÈTRES
+              ================================================================== */}
+          {activeTab === 'parametres' && isAdmin && (
+            <div className="no-print">
+              <div className="card">
+                <div className="card-header"><h2 className="card-title"><span className="card-title-bar"></span> Sauvegarde & Restauration JSON</h2></div>
+                <div style={{display:'flex', flexWrap:'wrap', gap:'10px'}}>
+                  <button type="button" className="btn-action info" onClick={handleBackupDrive}>☁️ Sauvegarder JSON sur Google Drive</button>
+                  <button type="button" className="btn-action" onClick={handleBackupLocal}>💾 Télécharger JSON local</button>
+                  <button type="button" className="btn-action warn" onClick={() => restoreFileInputRef.current && restoreFileInputRef.current.click()}>
+                    📤 Restaurer une sauvegarde JSON
+                  </button>
+                  <input ref={restoreFileInputRef} type="file" accept=".json,application/json" style={{display:'none'}} onChange={handleRestoreJsonFile} />
+                </div>
+                <p style={{fontSize:'11px', color:'var(--text-sec)', marginTop:'10px', marginBottom:0}}>
+                  💡 Pour restaurer une sauvegarde Drive, télécharge le fichier <code>.json</code> depuis ton dossier Drive <strong>verif vehicule / sauvegardes json</strong> puis sélectionne-le ici.
+                </p>
+              </div>
+
               <div className="card">
                 <div className="card-header">
-                  <h2 className="card-title"><span className="card-title-bar"></span> 2. Statut en Remise ({form.vehicule})</h2>
+                  <h2 className="card-title"><span className="card-title-bar"></span> Flotte & Contrôles</h2>
+                  <div style={{display:'flex', gap:'8px', flexWrap:'wrap'}}>
+                    <button type="button" className="btn-action ok" onClick={openNewVehiculeModal}>
+                      ➕ Créer un véhicule
+                    </button>
+                    <button type="button" className="btn-action info" onClick={() => setReplacePlanModal({ open: true, oldVehiculeId: '', newVehiculeId: flotte.find(v => v.actif !== false)?.id || '', fromDate: new Date().toISOString().split('T')[0], onlyUnfinished: true })}>
+                      🔄 Remplacer sur planning
+                    </button>
+                  </div>
                 </div>
-                <div className="seg-toggle" style={{marginBottom: form.estAbsent ? '14px' : '0'}}>
-                  <button type="button" className={`seg-btn ${!form.estAbsent ? 'active-present' : ''}`} onClick={() => handleChange('estAbsent', false)}>
-                    Présent en remise
-                  </button>
-                  <button type="button" className={`seg-btn ${form.estAbsent ? 'active-absent' : ''}`} onClick={() => handleChange('estAbsent', true)}>
-                    Engin Absent / Indispo
-                  </button>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Engin</th><th>Immat / RFGI</th><th>CT & Arrivée</th><th>Contrôles</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {flotte.filter(v => v.actif !== false).map(v => {
+                        const nbCtrl = Array.isArray(v.controlesActifs) ? v.controlesActifs.length : buildDefaultControlesVehicule(v).length;
+                        const pastilleCT = getPastilleCT(v);
+                        return (
+                          <tr key={v.id}>
+                            <td>
+                              <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
+                                <VehiculeIcon type={v.svg} />
+                                <div><strong>{v.id}</strong><br/><span style={{fontSize:'11px', color:'var(--text-sec)'}}>{v.desc}</span></div>
+                              </div>
+                            </td>
+                            <td style={{fontSize:'12px'}}>
+                              {v.immat ? <strong>{v.immat}</strong> : <span style={{color:'var(--text-sec)'}}>-</span>}
+                              {v.rfgi ? <><br/><span style={{fontSize:'11px', color:'var(--text-sec)'}}>RFGI : {v.rfgi}</span></> : null}
+                            </td>
+                            <td style={{fontSize:'12px'}}>
+                              {pastilleCT ? <span className={`st-pill ${pastilleCT.cls}`}>{pastilleCT.label}</span> : <span style={{color:'var(--text-sec)'}}>CT : N/R</span>}
+                              <br/>
+                              <span style={{fontSize:'11px', color:'var(--text-sec)'}}>
+                                {labelPeriodeCT(v.ctPeriode)}{v.ctPollutionAnnuel ? ' • Alternance pollution' : ''}{v.kmArrivee ? ` • Arr. ${v.kmArrivee} km` : ''}
+                              </span>
+                            </td>
+                            <td><span className="badge-count">{nbCtrl} pts</span></td>
+                            <td style={{whiteSpace:'nowrap'}}>
+                              <button type="button" className="btn-mini" style={{marginRight:'4px'}} onClick={() => startEditVehicule(v)}>✏️ Modifier</button>
+                              <button type="button" className="btn-mini" style={{marginRight:'4px'}} onClick={() => db.ref('flotte/' + vehiculeKey(v.id)).update({ actif: false })}>Archiver</button>
+                              <button type="button" className="btn-mini danger" onClick={() => handleDeleteVehiculeDefinitif(v)}>🗑️ Supprimer</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-                {form.estAbsent && (
-                  <div>
-                    <label>Motif / Localisation de l'absence</label>
-                    <input type="text" placeholder="Ex: Ateliers mécanique SDIS, prêt CIS..." value={form.motifAbsence} onChange={e => handleChange('motifAbsence', e.target.value)} required />
+
+                {flotte.filter(v => v.actif === false).length > 0 && (
+                  <div style={{marginTop:'14px', background:'var(--input-bg)', border:'1px solid var(--border)', borderRadius:'10px', padding:'10px 12px'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer'}} onClick={() => setShowArchivedFlotte(!showArchivedFlotte)}>
+                      <strong style={{fontSize:'12px', color:'var(--text-sec)'}}>📦 Véhicules archivés ({flotte.filter(v => v.actif === false).length})</strong>
+                      <span className="badge-count">{showArchivedFlotte ? '▲ Masquer' : '▼ Afficher'}</span>
+                    </div>
+                    {showArchivedFlotte && (
+                      <div style={{marginTop:'10px'}}>
+                        {flotte.filter(v => v.actif === false).map(v => (
+                          <div key={v.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'6px 0', borderTop:'1px solid var(--border)'}}>
+                            <span><strong>{v.id}</strong> <span style={{fontSize:'11px', color:'var(--text-sec)'}}>{v.desc}</span></span>
+                            <div style={{display:'flex', gap:'6px'}}>
+                              <button type="button" className="btn-mini" onClick={() => db.ref('flotte/' + vehiculeKey(v.id)).update({ actif: true })}>Réactiver</button>
+                              <button type="button" className="btn-mini danger" onClick={() => handleDeleteVehiculeDefinitif(v)}>🗑️ Supprimer définitivement</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
 
-            {/* 3. RELEVÉS & CONTRÔLES */}
-            {form.vehicule !== '' && !form.estAbsent && (
-              <>
-                <div className={`summary-bar ${nbErr > 0 ? 'summary-err' : nbWarn > 0 ? 'summary-warn' : 'summary-ok'}`}>
-                  <span>{nbErr > 0 ? `🚨 ${nbErr} anomalie(s) signalée(s)` : nbWarn > 0 ? `⚠️ ${nbWarn} point(s) à surveiller` : `🟢 ${form.vehicule} : Apte au départ (R.A.S)`}</span>
-                  <span>{activeChecks.length} pts</span>
+              {/* TYPES & POINTS DE CONTRÔLE */}
+              <div className="card">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> Types & Points de contrôle</h2>
                 </div>
 
-                <div className="card">
-                  <div className="card-header">
-                    <h2 className="card-title"><span className="card-title-bar"></span> 3. Relevés Compteurs</h2>
+                <div className="sub-panel">
+                  <div className="sub-panel-head">
+                    <strong style={{fontSize:'12px', textTransform:'uppercase', color:'#fff'}}>Périodicités / Types de contrôle</strong>
+                    <button type="button" className="btn-action info" style={{padding:'6px 10px', fontSize:'11px'}} onClick={() => setTypeModalOpen(true)}>
+                      ➕ Ajouter un type
+                    </button>
                   </div>
-                  <div className="grid-2">
+                  <div className="chip-wrap" style={{marginBottom:0}}>
+                    {(params.typesControle || ["Hebdomadaire", "Mensuel"]).map(tc => (
+                      <span key={tc} className="chip-tag">
+                        <span>{tc}</span>
+                        {!["Hebdomadaire", "Mensuel"].includes(tc) && (
+                          <button type="button" className="chip-del" title="Retirer ce type" onClick={() => {
+                            const updatedTypes = (params.typesControle || []).filter(item => item !== tc);
+                            setParams({ ...params, typesControle: updatedTypes });
+                            db.ref('parametres/typesControle').set(updatedTypes);
+                          }}>✕</button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="sub-panel" style={{marginBottom:0}}>
+                  <div className="sub-panel-head">
+                    <strong style={{fontSize:'12px', textTransform:'uppercase', color:'#fff'}}>Points de contrôle personnalisés ({(params.controlesPerso || []).length})</strong>
+                    <button type="button" className="btn-action ok" style={{padding:'6px 10px', fontSize:'11px'}} onClick={() => setCtrlModalOpen(true)}>
+                      ➕ Créer un point de contrôle
+                    </button>
+                  </div>
+                  {(params.controlesPerso || []).length === 0 ? (
+                    <span style={{fontSize:'12px', color:'var(--text-sec)'}}>
+                      Aucun point personnalisé ajouté pour l'instant (les 12 points standards sont actifs).
+                    </span>
+                  ) : (
+                    <div className="chip-wrap" style={{marginBottom:0}}>
+                      {(params.controlesPerso || []).map(c => (
+                        <span key={c.key} className="chip-tag">
+                          <span>{c.label} <small>({c.frequence})</small></span>
+                          <button type="button" className="chip-del" title="Supprimer ce point" onClick={() => {
+                            const updatedPerso = (params.controlesPerso || []).filter(item => item.key !== c.key);
+                            setParams({ ...params, controlesPerso: updatedPerso });
+                            db.ref('parametres/controlesPerso').set(updatedPerso);
+                          }}>✕</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-header"><h2 className="card-title"><span className="card-title-bar"></span> Gestion des Agents & Chef de Centre</h2></div>
+                {agents.map(a => (
+                  <div key={a.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'7px 0', borderBottom:'1px solid var(--border)'}}>
                     <div>
-                      <label>Kilométrage (Km)</label>
-                      <input 
-                        type="number" 
-                        inputMode="numeric"
-                        placeholder="Ex: 45200" 
-                        value={form.kilometrage} 
-                        onChange={e => handleChange('kilometrage', e.target.value)} 
-                        onWheel={e => e.target.blur()}
-                        required 
-                      />
+                      <strong>{a.nom}</strong> — <span style={{fontSize:'12px', color:'var(--text-sec)'}}>{a.email}</span>{' '}
+                      <span className={`st-pill ${a.email.toLowerCase() === ADMIN_EMAIL ? 'st-ok' : a.role === 'chef_centre' ? 'st-info' : 'st-neutral'}`}>
+                        {a.email.toLowerCase() === ADMIN_EMAIL ? 'Responsable' : a.role === 'chef_centre' ? 'Chef de centre' : a.equipe}
+                      </span>
                     </div>
-                    <div>
-                      <label>Heures Moteur (h)</label>
-                      <input 
-                        type="number" 
-                        inputMode="numeric"
-                        placeholder="Optionnel" 
-                        value={form.heuresMoteur} 
-                        onChange={e => handleChange('heuresMoteur', e.target.value)} 
-                        onWheel={e => e.target.blur()}
-                      />
-                    </div>
+                    {a.email.toLowerCase() !== ADMIN_EMAIL && (
+                      <button type="button" className="btn-mini" onClick={() => { if(confirm("Supprimer ce compte ?")) db.ref('agents/' + a.id).remove(); }}>🗑️</button>
+                    )}
                   </div>
+                ))}
+                <div className="grid-3" style={{marginTop:'12px'}}>
+                  <input placeholder="Grade Nom Prénom" value={newAg.nom} onChange={e => setNewAg({...newAg, nom: e.target.value})} />
+                  <input type="email" placeholder="email@sdis31.fr" value={newAg.email} onChange={e => setNewAg({...newAg, email: e.target.value})} />
+                  <input type="password" placeholder="Mot de passe provisoire (6 car. min)" value={newAg.password} onChange={e => setNewAg({...newAg, password: e.target.value})} />
+                  <select value={newAg.role} onChange={e => setNewAg({...newAg, role: e.target.value, equipe: e.target.value === 'chef_centre' ? 'Chef de centre' : 'Équipe 1'})}>
+                    <option value="agent">Rôle : Agent</option>
+                    <option value="chef_centre">Rôle : Chef de centre (Parc + PDF)</option>
+                  </select>
+                  {newAg.role === 'agent' && (
+                    <select value={newAg.equipe} onChange={e => setNewAg({...newAg, equipe: e.target.value})}>
+                      <option>Équipe 1</option><option>Équipe 2</option><option>Équipe 3</option><option>Équipe 4</option>
+                    </select>
+                  )}
                 </div>
+                <button type="button" className="btn-action ok" disabled={creatingAccount} onClick={handleCreateAccount}>
+                  {creatingAccount ? '⏳ Création en cours...' : '➕ Créer le compte'}
+                </button>
+                <p style={{fontSize:'11px', color:'var(--text-sec)', marginTop:'8px', marginBottom:0}}>
+                  💡 Le compte de connexion est créé automatiquement. L'utilisateur pourra modifier son mot de passe dès sa première connexion via le bouton <strong>🔑 MDP</strong>.
+                </p>
+              </div>
 
-                <div className="card">
-                  <div className="card-header">
-                    <h2 className="card-title"><span className="card-title-bar"></span> 4. Contrôles Hebdomadaires</h2>
-                    <span className="badge-count">Socle commun</span>
-                  </div>
-                  <CheckItemPills title="Huile Moteur" value={form.huileMoteur} options={OPTIONS_STANDARD} onChange={v => handleChange('huileMoteur', v)} />
-                  <CheckItemPills title="Liquide de Refroidissement" value={form.liquideRefroidissement} options={OPTIONS_STANDARD} onChange={v => handleChange('liquideRefroidissement', v)} />
-                  <CheckItemPills title="Éclairage (Feux / Clignotants)" value={form.eclairage} options={[
-                    { value: "Conforme", label: "✅ Conforme", tone: "ok" },
-                    { value: "Non Conforme", label: "❌ Défaut", tone: "err" }
-                  ]} onChange={v => handleChange('eclairage', v)} />
-                  <CheckItemPills title="Avertisseurs (Sonore & Bleus)" value={form.avertisseurs} options={[
-                    { value: "Conforme", label: "✅ Conforme", tone: "ok" },
-                    { value: "Non Conforme", label: "❌ Défaut", tone: "err" }
-                  ]} onChange={v => handleChange('avertisseurs', v)} />
+              <div className="card">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> Atelier SDIS & Signature PDF</h2>
+                  <button type="button" className="btn-action primary" onClick={() => {
+                    db.ref('parametres').set(params);
+                    showToast("✅ Paramètres enregistrés !");
+                  }}>💾 Enregistrer</button>
                 </div>
+                <label>Email Atelier SDIS</label>
+                <input value={params.emailAtelier} onChange={e => setParams({...params, emailAtelier: e.target.value})} />
+                <label>Signature officielle SDIS (affichée en bas du PDF Historique)</label>
+                <textarea rows="3" value={params.signatureSdis} onChange={e => setParams({...params, signatureSdis: e.target.value})}></textarea>
+                <label>Fichier Logo SDIS 31 (pour impression PDF)</label>
+                <input value={params.logoSdis} onChange={e => setParams({...params, logoSdis: e.target.value})} />
+              </div>
+            </div>
+          )}
 
-                {(hasAdBlue || hasGroupe) && (
-                  <div className="card">
-                    <div className="card-header">
-                      <h2 className="card-title"><span className="card-title-bar"></span> Niveaux Spécifiques</h2>
-                      <span className="badge-count">{form.vehicule}</span>
-                    </div>
-                    {hasAdBlue && (
-                      <CheckItemPills title="Niveau AdBlue (Appoint si inférieur à 1/2)" value={form.adBlue} options={[
-                        { value: "Plein (> 1/2)", label: "✅ Sup. à 1/2", tone: "ok" },
-                        { value: "Plein fait (100%)", label: "💧 Plein 100%", tone: "info" },
-                        { value: "À compléter", label: "⚠️ À compléter", tone: "warn" },
-                        { value: "Non Conforme", label: "❌ Défaut", tone: "err" }
-                      ]} onChange={v => handleChange('adBlue', v)} />
-                    )}
-                    {hasGroupe && (
-                      <CheckItemPills title="Carburant Motopompe / Groupe" value={form.carburantGroupe} options={[
-                        { value: "Plein", label: "✅ Plein OK", tone: "ok" },
-                        { value: "Plein fait (100%)", label: "💧 Appoint fait", tone: "info" }
-                      ]} onChange={v => handleChange('carburantGroupe', v)} />
-                    )}
-                  </div>
-                )}
-
-                {form.typeControle === 'Mensuel' && (
-                  <div className="card">
-                    <div className="card-header">
-                      <h2 className="card-title"><span className="card-title-bar"></span> 5. Contrôles Mensuels</h2>
-                      <span className="badge-count">Mensuel</span>
-                    </div>
-                    <CheckItemPills title="Liquide Lave-Glace" value={form.laveGlace} options={OPTIONS_STANDARD} onChange={v => handleChange('laveGlace', v)} />
-                    <CheckItemPills title="Huile Direction Assistée" value={form.directionAssistee} options={[
-                      ...OPTIONS_STANDARD,
-                      { value: "Non Concerné", label: "➖ Non concerné", tone: "neutral" }
-                    ]} onChange={v => handleChange('directionAssistee', v)} />
-                    <CheckItemPills title="État Essuie-Glaces" value={form.essuieGlaces} options={[
-                      { value: "Bon état", label: "✅ Bon état", tone: "ok" },
-                      { value: "À remplacer", label: "❌ À remplacer", tone: "err" }
-                    ]} onChange={v => handleChange('essuieGlaces', v)} />
-                    <CheckItemPills title="Pression des Pneumatiques" value={form.pressionPneus} options={[
-                      { value: "Conforme", label: "✅ Conforme", tone: "ok" },
-                      { value: "Conforme (Pression faite)", label: "💨 Pression faite", tone: "info" },
-                      { value: "À surveiller", label: "⚠️ Surveiller", tone: "warn" }
-                    ]} onChange={v => handleChange('pressionPneus', v)} />
-
-                    {hasPurgeAir && (
-                      <CheckItemPills title="Purge Bouteilles d'Air" value={form.purgeAir} options={[
-                        { value: "Effectuée (Purge OK)", label: "✅ Purge OK", tone: "ok" },
-                        { value: "Non effectuée", label: "❌ Non faite", tone: "err" }
-                      ]} onChange={v => handleChange('purgeAir', v)} />
-                    )}
-                    {hasGroupe && (
-                      <CheckItemPills title="Niveau Huile Motopompe / Groupe" value={form.huileGroupe} options={[
-                        { value: "Conforme", label: "✅ Conforme", tone: "ok" },
-                        { value: "Appoint fait", label: "💧 Appoint fait", tone: "info" },
-                        { value: "À surveiller", label: "⚠️ Surveiller", tone: "warn" },
-                        { value: "Non Conforme", label: "❌ Défaut", tone: "err" }
-                      ]} onChange={v => handleChange('huileGroupe', v)} />
-                    )}
-                  </div>
-                )}
-
-                <div className={`card ${nbErr > 0 ? 'card-alert-err' : ''}`}>
-                  <div className="card-header">
-                    <h2 className="card-title"><span className="card-title-bar"></span> Observations & Avaries</h2>
-                    {nbErr > 0 ? (
-                      <span className="badge-count badge-err">Obligatoire</span>
-                    ) : (
-                      <span className="badge-count">Optionnel</span>
-                    )}
-                  </div>
-                  <textarea 
-                    rows="3" 
-                    className={nbErr > 0 ? 'textarea-required' : ''}
-                    placeholder={nbErr > 0 ? "⚠️ Préciser obligatoirement la nature du défaut constaté (ampoule, fuite, matériel...)" : "Laisser vide si R.A.S — Remplir uniquement en cas d'anomalie ou matériel manquant."} 
-                    value={form.observations} 
-                    onChange={e => handleChange('observations', e.target.value)}
-                    required={nbErr > 0}
-                  ></textarea>
-                  <div className={`obs-helper ${nbErr > 0 ? 'err-text' : ''}`}>
-                    {nbErr > 0 
-                      ? "🚨 Un défaut est coché : la description précise est requise pour envoyer l'alerte." 
-                      : "💡 Astuce : ne tapez pas « RAS », laissez simplement la case vide si tout est conforme."}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <button type="submit" className="btn-submit" disabled={loading || !form.vehicule}>
-              {loading ? '⏳ Transmission en cours...' : form.vehicule ? `Valider la fiche (${form.vehicule})` : 'Sélectionner un engin ci-dessus'}
-            </button>
-          </form>
-
-          <div className="footer-signature">© Adj Basque Laurent — CIS Rieumes</div>
+          <div className="footer-signature no-print">© Adj Basque Laurent — CIS Rieumes</div>
         </div>
       );
     }
