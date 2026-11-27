@@ -616,7 +616,56 @@
       const [newTypeCtrl, setNewTypeCtrl] = React.useState('');
       const [newPersoCtrl, setNewPersoCtrl] = React.useState({ label: '', frequence: 'Tous' });
 
+      const [mailTestCfg, setMailTestCfg] = React.useState({
+        cibleMode: 'moi',
+        agentId: '',
+        customNom: '',
+        customEmail: '',
+        typeTest: 'rappel_we',
+        avecCopieResponsable: true
+      });
+      const [sendingTestMail, setSendingTestMail] = React.useState(false);
+
       const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 4000); };
+
+      const handleSendCustomTestMail = async () => {
+        let destEmail = ADMIN_EMAIL;
+        let destNom = currentProfile ? currentProfile.nom : "Adj Basque Laurent";
+
+        if (mailTestCfg.cibleMode === 'agent') {
+          const ag = agents.find(a => a.id === mailTestCfg.agentId);
+          if (!ag) { alert("Sélectionne un agent dans la liste."); return; }
+          destEmail = ag.email;
+          destNom = ag.nom;
+        } else if (mailTestCfg.cibleMode === 'custom') {
+          destEmail = mailTestCfg.customEmail.trim();
+          destNom = mailTestCfg.customNom.trim() || "Collègue";
+          if (!destEmail || !destEmail.includes("@")) { alert("Renseigne une adresse email valide."); return; }
+        }
+
+        setSendingTestMail(true);
+        try {
+          const resp = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'test_mail_custom',
+              destEmail,
+              destNom,
+              typeTest: mailTestCfg.typeTest,
+              avecCopieResponsable: mailTestCfg.avecCopieResponsable
+            })
+          });
+          const res = await resp.json();
+          if (res.status === 'success') {
+            showToast(`📧 Mail de test envoyé à ${destNom} (${destEmail}) !`);
+          } else {
+            alert("Erreur envoi test : " + (res.message || "Inconnue"));
+          }
+        } catch (err) {
+          alert("Erreur réseau lors de l'envoi du test : " + err.message);
+        }
+        setSendingTestMail(false);
+      };
 
       const catalogueControles = React.useMemo(() => {
         const perso = Array.isArray(params.controlesPerso) ? params.controlesPerso : [];
@@ -803,7 +852,15 @@
         };
       }, [missionsEquipe]);
 
-      const missionsAffichees = React.useMemo(() => missionsEquipe.slice(0, 8), [missionsEquipe]);
+      const missionsAffichees = React.useMemo(() => {
+        if (missionsEquipe.length === 0) return [];
+        const premiereDateMs = new Date(missionsEquipe[0].date + "T00:00:00").getTime();
+        if (isNaN(premiereDateMs)) return missionsEquipe.slice(0, 8);
+        return missionsEquipe.filter(m => {
+          const dMs = new Date(m.date + "T00:00:00").getTime();
+          return !isNaN(dMs) && (dMs - premiereDateMs) <= 3 * 86400000;
+        });
+      }, [missionsEquipe]);
 
       const selectMission = (m) => {
         setSelectedMissionId(m.id);
@@ -1157,6 +1214,69 @@
             fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'alerte_fiche', ...record }) }).catch(() => {});
           }
 
+          if (matchPlan) {
+            const dateRefMs = new Date(matchPlan.date).getTime();
+            const missionsLot = planning.filter(p => {
+              if (!p.date || !p.agent) return false;
+              if (!agentCorrespond(p.agent, matchPlan.agent)) return false;
+              return Math.abs(new Date(p.date).getTime() - dateRefMs) <= 4 * 86400000;
+            });
+
+            const restantesApresCelleCi = missionsLot.filter(p =>
+              p.id !== matchPlan.id && (!p.statut || p.statut === 'en_attente')
+            );
+
+            if (missionsLot.length > 0 && restantesApresCelleCi.length === 0) {
+              const verifsDispo = [record, ...verifications.filter(v => v.id !== record.id)];
+              const fichesSynthese = missionsLot.map(m => {
+                const vMatch = (m.id === matchPlan.id)
+                  ? record
+                  : verifsDispo.find(v => v.vehicule === m.vehicule && Math.abs(new Date(v.date).getTime() - new Date(m.date).getTime()) <= 7 * 86400000);
+
+                if (!vMatch) {
+                  return {
+                    date: m.date,
+                    vehicule: m.vehicule,
+                    typeControle: m.typeControle,
+                    nom: m.realisePar || record.nom,
+                    equipe: record.equipe,
+                    resultat: m.statut === 'en_attente' ? resultat : (m.statut || 'conforme'),
+                    estAbsent: m.statut === 'absent',
+                    motifAbsence: '',
+                    kilometrage: '',
+                    heuresMoteur: '',
+                    observations: m.observations || '',
+                    pointsAppoints: []
+                  };
+                }
+
+                const vehCfg = flotte.find(fl => fl.id === vMatch.vehicule) || {};
+                const activeKeys = Array.isArray(vehCfg.controlesActifs) ? vehCfg.controlesActifs : buildDefaultControlesVehicule(vehCfg);
+                const ptsCtrl = catalogueControles.filter(c => activeKeys.includes(c.key));
+                const pointsAppoints = [];
+                if (!vMatch.estAbsent) {
+                  ptsCtrl.forEach(c => {
+                    const rawVal = c.key.startsWith("perso_") ? (vMatch.controlesCustom && vMatch.controlesCustom[c.key]) : vMatch[c.key];
+                    const val = normaliserValeurControle(rawVal);
+                    if (getToneForValue(val) === 'info') pointsAppoints.push(`${c.label} (${val})`);
+                  });
+                }
+                return { ...vMatch, pointsAppoints };
+              });
+
+              fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                  action: 'synthese_lot_agent',
+                  agent: record.nom,
+                  equipe: record.equipe,
+                  date: record.date,
+                  fiches: fichesSynthese
+                })
+              }).catch(() => {});
+            }
+          }
+
           showToast(form.id ? "✅ Fiche modifiée !" : "✅ Vérification enregistrée et passée au vert !");
           setForm({ ...emptyForm, nom: currentProfile.nom, equipe: form.equipe });
           setSelectedMissionId(null);
@@ -1176,6 +1296,39 @@
         setShowManualGrid(true);
         setActiveTab('verif');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleDeleteVerif = async (v) => {
+        if (!isAdmin) return;
+        const msg = `⚠️ Supprimer définitivement la fiche de ${v.vehicule} du ${formatDateFr(v.date)} (${v.nom}) ?\n\nL'anomalie associée (s'il y en a une) sera également retirée.`;
+        if (!confirm(msg)) return;
+
+        try {
+          await db.ref('verifications/' + v.id).remove();
+          await db.ref('anomalies/anom_' + v.id).remove();
+
+          const linkedPlan =
+            planning.find(p => p.vehicule === v.vehicule && p.date === v.date) ||
+            planning.find(p => p.vehicule === v.vehicule && p.dateRealisation === v.date) ||
+            planning.find(p =>
+              p.vehicule === v.vehicule &&
+              p.statut && p.statut !== 'en_attente' &&
+              Math.abs(new Date(p.date) - new Date(v.date)) <= 3 * 86400000
+            );
+
+          if (linkedPlan && confirm(`La ligne de planning du ${formatDateFr(linkedPlan.date)} (${linkedPlan.vehicule}) était marquée réalisée.\n\nVeux-tu la remettre "En attente" pour qu'elle soit refaite ?`)) {
+            await db.ref('planning/' + linkedPlan.id).update({
+              statut: 'en_attente',
+              observations: '',
+              dateRealisation: null,
+              realisePar: null
+            });
+          }
+
+          showToast(`🗑️ Fiche ${v.vehicule} du ${formatDateFr(v.date)} supprimée.`);
+        } catch (err) {
+          alert("Erreur lors de la suppression : " + err.message);
+        }
       };
 
       const buildAnomalieMail = (a) => {
@@ -1364,13 +1517,13 @@
 
                 <div className="modal-steps">
                   <button type="button" className={`modal-step-btn ${vehModalStep === 'infos' ? 'active' : ''}`} onClick={() => setVehModalStep('infos')}>
-                    1. Identité & CT
+1. Identité & CT
                   </button>
                   <button type="button" className={`modal-step-btn ${vehModalStep === 'equip' ? 'active' : ''}`} onClick={() => setVehModalStep('equip')}>
-                    2. Équipements & Pneus
+2. Équipements & Pneus
                   </button>
                   <button type="button" className={`modal-step-btn ${vehModalStep === 'controles' ? 'active' : ''}`} onClick={() => setVehModalStep('controles')}>
-                    3. Contrôles ({vehEditor.controlesActifs.length})
+3. Contrôles ({vehEditor.controlesActifs.length})
                   </button>
                 </div>
 
@@ -2188,7 +2341,10 @@
                                   {isOpen ? '▲ Masquer' : '👁️ Détail'}
                                 </button>
                                 {isAdmin && (
-                                  <button type="button" className="btn-mini" onClick={() => startEditVerif(v)}>✏️</button>
+                                  <>
+                                    <button type="button" className="btn-mini" style={{marginRight:'4px'}} title="Modifier la fiche" onClick={() => startEditVerif(v)}>✏️</button>
+                                    <button type="button" className="btn-mini danger" title="Supprimer la fiche" onClick={() => handleDeleteVerif(v)}>🗑️</button>
+                                  </>
                                 )}
                               </td>
                             </tr>
@@ -2341,6 +2497,7 @@
                       {a.statut !== 'cloturee' && (
                         <button type="button" className="btn-action ok" onClick={() => updateAnomalieStatut(a, 'cloturee')}>🔒 Clôturer</button>
                       )}
+                      <button type="button" className="btn-mini danger" onClick={() => { if(confirm("Supprimer cette anomalie ?")) db.ref('anomalies/' + a.id).remove(); }}>🗑️ Supprimer</button>
                     </div>
                   </div>
                 ))}
@@ -2534,6 +2691,69 @@
                 <p style={{fontSize:'11px', color:'var(--text-sec)', marginTop:'8px', marginBottom:0}}>
                   💡 Le compte de connexion est créé automatiquement. L'utilisateur pourra modifier son mot de passe dès sa première connexion via le bouton <strong>🔑 MDP</strong>.
                 </p>
+              </div>
+
+              <div className="card">
+                <div className="card-header">
+                  <h2 className="card-title"><span className="card-title-bar"></span> Tester l'envoi des mails</h2>
+                  <span className="badge-count">Aperçu réel</span>
+                </div>
+
+                <div className="grid-2">
+                  <div>
+                    <label>Modèle de mail à tester</label>
+                    <select value={mailTestCfg.typeTest} onChange={e => setMailTestCfg({...mailTestCfg, typeTest: e.target.value})}>
+                      <option value="rappel_we">Rappel week-end (vendredi 17h + mode d'emploi)</option>
+                      <option value="relance">Relance retard (lundi-jeudi 12h + mode d'emploi)</option>
+                      <option value="synthese">Synthèse fin de vérifs (bilan multi-engins)</option>
+                      <option value="ct">Alerte échéance CT / Pollution</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Destinataire du test</label>
+                    <select value={mailTestCfg.cibleMode} onChange={e => setMailTestCfg({...mailTestCfg, cibleMode: e.target.value})}>
+                      <option value="moi">Moi ({ADMIN_EMAIL})</option>
+                      <option value="agent">Un agent / compte enregistré</option>
+                      <option value="custom">Autre personne (saisie libre)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {mailTestCfg.cibleMode === 'agent' && (
+                  <div>
+                    <label>Choisir dans la liste</label>
+                    <select value={mailTestCfg.agentId} onChange={e => setMailTestCfg({...mailTestCfg, agentId: e.target.value})}>
+                      <option value="">-- Sélectionner une personne --</option>
+                      {agents.map(a => (
+                        <option key={a.id} value={a.id}>{a.nom} ({a.email})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {mailTestCfg.cibleMode === 'custom' && (
+                  <div className="grid-2">
+                    <div>
+                      <label>Grade / Nom Prénom (pour le "Salut Prénom")</label>
+                      <input placeholder="ex: Sap Dupont Jean" value={mailTestCfg.customNom} onChange={e => setMailTestCfg({...mailTestCfg, customNom: e.target.value})} />
+                    </div>
+                    <div>
+                      <label>Adresse email</label>
+                      <input type="email" placeholder="jean.dupont@sdis31.fr" value={mailTestCfg.customEmail} onChange={e => setMailTestCfg({...mailTestCfg, customEmail: e.target.value})} />
+                    </div>
+                  </div>
+                )}
+
+                {mailTestCfg.cibleMode !== 'moi' && (mailTestCfg.typeTest === 'rappel_we' || mailTestCfg.typeTest === 'relance') && (
+                  <label className="checkbox-tile" style={{marginBottom:'12px'}}>
+                    <input type="checkbox" checked={!!mailTestCfg.avecCopieResponsable} onChange={e => setMailTestCfg({...mailTestCfg, avecCopieResponsable: e.target.checked})} />
+                    <span>Me mettre en copie cachée (BCC sur {ADMIN_EMAIL})</span>
+                  </label>
+                )}
+
+                <button type="button" className="btn-action info" disabled={sendingTestMail} onClick={handleSendCustomTestMail}>
+                  {sendingTestMail ? '⏳ Envoi en cours...' : '📧 Envoyer le mail de test'}
+                </button>
               </div>
 
               <div className="card">
