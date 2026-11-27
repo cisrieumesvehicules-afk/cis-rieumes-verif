@@ -742,7 +742,7 @@
         });
         refAnom.on('value', snap => {
           const val = snap.val();
-          setAnomalies(val ? Object.values(val).sort((a,b) => (b.date || '').localeCompare(a.date || '')) : []);
+          setAnomalies(val ? Object.values(val).sort((a,b) => (b.date || '').localeCompare(b.date || '')) : []);
         });
 
         return () => { refFlotte.off(); refAgents.off(); refParams.off(); refVerifs.off(); refPlan.off(); refAnom.off(); };
@@ -1173,6 +1173,7 @@
           return;
         }
         setSaving(true);
+        const isEdit = !!form.id;
         const verifId = form.id || ("verif_" + Date.now());
         const obsPropre = estObservationRAS(form.observations) ? "" : form.observations.trim();
         const resultat = analyserResultat({ ...form, observations: obsPropre }, catalogueControles);
@@ -1184,100 +1185,119 @@
           observations: obsPropre,
           resultat: resultat,
           timestamp: form.timestamp || Date.now(),
-          modifieLe: form.id ? Date.now() : null
+          modifieLe: isEdit ? Date.now() : null
         };
 
         try {
           await db.ref('verifications/' + verifId).set(record);
 
-          let matchPlan = selectedMissionId ? planning.find(p => p.id === selectedMissionId) : null;
-          if (!matchPlan) {
-            matchPlan = planning.find(p => p.vehicule === record.vehicule && (!p.statut || p.statut === 'en_attente') && Math.abs(new Date(p.date) - new Date(record.date)) <= 7 * 86400000);
-          }
-          if (matchPlan) {
-            await db.ref('planning/' + matchPlan.id).update({
-              statut: resultat,
-              observations: obsPropre,
-              dateRealisation: record.date,
-              realisePar: record.nom
-            });
-          }
+          // En mode correction d'une fiche existante : on met à jour uniquement la fiche
+          // sans clôturer/modifier une ligne du planning ni renvoyer de synthèse de lot.
+          if (!isEdit) {
+            let matchPlan = selectedMissionId ? planning.find(p => p.id === selectedMissionId) : null;
+            if (!matchPlan) {
+              matchPlan = planning.find(p => p.vehicule === record.vehicule && (!p.statut || p.statut === 'en_attente') && Math.abs(new Date(p.date) - new Date(record.date)) <= 7 * 86400000);
+            }
+            if (matchPlan) {
+              await db.ref('planning/' + matchPlan.id).update({
+                statut: resultat,
+                observations: obsPropre,
+                dateRealisation: record.date,
+                realisePar: record.nom
+              });
+            }
 
-          if (resultat === 'non_conforme' || resultat === 'surveiller' || obsPropre !== '') {
-            const anomId = "anom_" + verifId;
-            await db.ref('anomalies/' + anomId).set({
-              id: anomId, verifId: verifId, date: record.date, vehicule: record.vehicule,
-              agent: record.nom, equipe: record.equipe, typeControle: record.typeControle,
-              gravite: resultat, observations: obsPropre || "Point signalé sur la fiche",
-              statut: "ouverte", timestamp: Date.now()
-            });
-            fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'alerte_fiche', ...record }) }).catch(() => {});
-          }
+            if (resultat === 'non_conforme' || resultat === 'surveiller' || obsPropre !== '') {
+              const anomId = "anom_" + verifId;
+              await db.ref('anomalies/' + anomId).set({
+                id: anomId, verifId: verifId, date: record.date, vehicule: record.vehicule,
+                agent: record.nom, equipe: record.equipe, typeControle: record.typeControle,
+                gravite: resultat, observations: obsPropre || "Point signalé sur la fiche",
+                statut: "ouverte", timestamp: Date.now()
+              });
+              fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'alerte_fiche', ...record }) }).catch(() => {});
+            }
 
-          if (matchPlan) {
-            const dateRefMs = new Date(matchPlan.date).getTime();
-            const missionsLot = planning.filter(p => {
-              if (!p.date || !p.agent) return false;
-              if (!agentCorrespond(p.agent, matchPlan.agent)) return false;
-              return Math.abs(new Date(p.date).getTime() - dateRefMs) <= 4 * 86400000;
-            });
-
-            const restantesApresCelleCi = missionsLot.filter(p =>
-              p.id !== matchPlan.id && (!p.statut || p.statut === 'en_attente')
-            );
-
-            if (missionsLot.length > 0 && restantesApresCelleCi.length === 0) {
-              const verifsDispo = [record, ...verifications.filter(v => v.id !== record.id)];
-              const fichesSynthese = missionsLot.map(m => {
-                const vMatch = (m.id === matchPlan.id)
-                  ? record
-                  : verifsDispo.find(v => v.vehicule === m.vehicule && Math.abs(new Date(v.date).getTime() - new Date(m.date).getTime()) <= 7 * 86400000);
-
-                if (!vMatch) {
-                  return {
-                    date: m.date,
-                    vehicule: m.vehicule,
-                    typeControle: m.typeControle,
-                    nom: m.realisePar || record.nom,
-                    equipe: record.equipe,
-                    resultat: m.statut === 'en_attente' ? resultat : (m.statut || 'conforme'),
-                    estAbsent: m.statut === 'absent',
-                    motifAbsence: '',
-                    kilometrage: '',
-                    heuresMoteur: '',
-                    observations: m.observations || '',
-                    pointsAppoints: []
-                  };
-                }
-
-                const vehCfg = flotte.find(fl => fl.id === vMatch.vehicule) || {};
-                const activeKeys = Array.isArray(vehCfg.controlesActifs) ? vehCfg.controlesActifs : buildDefaultControlesVehicule(vehCfg);
-                const ptsCtrl = catalogueControles.filter(c => activeKeys.includes(c.key));
-                const pointsAppoints = [];
-                if (!vMatch.estAbsent) {
-                  ptsCtrl.forEach(c => {
-                    const rawVal = c.key.startsWith("perso_") ? (vMatch.controlesCustom && vMatch.controlesCustom[c.key]) : vMatch[c.key];
-                    const val = normaliserValeurControle(rawVal);
-                    if (getToneForValue(val) === 'info') pointsAppoints.push(`${c.label} (${val})`);
-                  });
-                }
-                return { ...vMatch, pointsAppoints };
+            if (matchPlan) {
+              const dateRefMs = new Date(matchPlan.date).getTime();
+              const missionsLot = planning.filter(p => {
+                if (!p.date || !p.agent) return false;
+                if (!agentCorrespond(p.agent, matchPlan.agent)) return false;
+                return Math.abs(new Date(p.date).getTime() - dateRefMs) <= 4 * 86400000;
               });
 
-              fetch(GOOGLE_SCRIPT_URL, {
-                method: 'POST',
-                body: JSON.stringify({
-                  action: 'synthese_lot_agent',
-                  agent: record.nom,
-                  equipe: record.equipe,
-                  date: record.date,
-                  fiches: fichesSynthese
-                })
+              const restantesApresCelleCi = missionsLot.filter(p =>
+                p.id !== matchPlan.id && (!p.statut || p.statut === 'en_attente')
+              );
+
+              if (missionsLot.length > 0 && restantesApresCelleCi.length === 0) {
+                const verifsDispo = [record, ...verifications.filter(v => v.id !== record.id)];
+                const fichesSynthese = missionsLot.map(m => {
+                  const vMatch = (m.id === matchPlan.id)
+                    ? record
+                    : verifsDispo.find(v => v.vehicule === m.vehicule && Math.abs(new Date(v.date).getTime() - new Date(m.date).getTime()) <= 7 * 86400000);
+
+                  if (!vMatch) {
+                    return {
+                      date: m.date,
+                      vehicule: m.vehicule,
+                      typeControle: m.typeControle,
+                      nom: m.realisePar || record.nom,
+                      equipe: record.equipe,
+                      resultat: m.statut === 'en_attente' ? resultat : (m.statut || 'conforme'),
+                      estAbsent: m.statut === 'absent',
+                      motifAbsence: '',
+                      kilometrage: '',
+                      heuresMoteur: '',
+                      observations: m.observations || '',
+                      pointsAppoints: []
+                    };
+                  }
+
+                  const vehCfg = flotte.find(fl => fl.id === vMatch.vehicule) || {};
+                  const activeKeys = Array.isArray(vehCfg.controlesActifs) ? vehCfg.controlesActifs : buildDefaultControlesVehicule(vehCfg);
+                  const ptsCtrl = catalogueControles.filter(c => activeKeys.includes(c.key));
+                  const pointsAppoints = [];
+                  if (!vMatch.estAbsent) {
+                    ptsCtrl.forEach(c => {
+                      const rawVal = c.key.startsWith("perso_") ? (vMatch.controlesCustom && vMatch.controlesCustom[c.key]) : vMatch[c.key];
+                      const val = normaliserValeurControle(rawVal);
+                      if (getToneForValue(val) === 'info') pointsAppoints.push(`${c.label} (${val})`);
+                    });
+                  }
+                  return { ...vMatch, pointsAppoints };
+                });
+
+                fetch(GOOGLE_SCRIPT_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    action: 'synthese_lot_agent',
+                    agent: record.nom,
+                    equipe: record.equipe,
+                    date: record.date,
+                    fiches: fichesSynthese
+                  })
+                }).catch(() => {});
+              }
+            }
+          } else {
+            const anomId = "anom_" + verifId;
+            if (resultat === 'non_conforme' || resultat === 'surveiller' || obsPropre !== '') {
+              await db.ref('anomalies/' + anomId).update({
+                date: record.date,
+                vehicule: record.vehicule,
+                agent: record.nom,
+                equipe: record.equipe,
+                typeControle: record.typeControle,
+                gravite: resultat,
+                observations: obsPropre || "Point signalé sur la fiche"
               }).catch(() => {});
+            } else {
+              await db.ref('anomalies/' + anomId).remove().catch(() => {});
             }
           }
 
-          showToast(form.id ? "✅ Fiche modifiée !" : "✅ Vérification enregistrée et passée au vert !");
+          showToast(isEdit ? "✅ Fiche modifiée (planning et date préservés) !" : "✅ Vérification enregistrée et passée au vert !");
           setForm({ ...emptyForm, nom: currentProfile.nom, equipe: form.equipe });
           setSelectedMissionId(null);
           setTypeLocked(false);
