@@ -1,9 +1,11 @@
 {
-  "name": "Véhicules CIS Rieumes",
+  "name": "CIS Rieumes — Gestion Parc Engins",
   "short_name": "CIS Rieumes",
+  "description": "Suivi opérationnel et vérifications des engins — CIS Rieumes",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#121316",
   "theme_color": "#121316",
   "icons": [
